@@ -1,0 +1,180 @@
+# Sailplane
+
+A simple browser sailplane (glider) soaring simulator in one HTML file: `sailplane.html`.
+It has no dependencies and no build step, and works offline: open the file in any browser.
+
+Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6gHY3XhVKe
+(slug `73d94a03-5b20-470e-85f7-767e6c4a1849`). Republish after changing the local file.
+
+## Goals (original brief)
+
+- Single-file HTML, browser based, cockpit view with a visible yaw string.
+- Simple terrain with scattered hills, simple clouds, steady wind, simple sun position.
+- Ridge lift where the wind meets hills at the right angle.
+- Thermals where the sun heats the ground, especially sun-facing hill slopes.
+- Clouds form over lift, then drift away with the wind.
+- Airspeed, altimeter and climb-rate (vario) instruments; climb rate comes from local lift.
+- Very simple controls: spacebar starts a turn, pressing it again returns to straight flight.
+
+## Changes since the first version
+
+1. **Wider view, look up:** 94° field of view, view tilted 7° up, holding ↑ looks up to 35° more.
+2. **Rare strong thermals:** about 1 in 12, 4.5–8 m/s, wider, longer-lived, bigger cloud; magenta with `T`.
+3. **Help screen:** HTML popup opened with `H` or the **? Help** button; it pauses the flight.
+4. **Start screen:** an HTML splash with the painting `happy_landing_straight.jpg` (resized to 900 px
+   and embedded as base64, so the page stays a single file) and the intro text. Clicking it or
+   pressing any key launches the flight; R returns to it.
+5. **Arrow keys turn:** ← turns left, → turns right; the opposite arrow during a turn flies
+   straight. Space still starts or stops a turn, in the last direction turned.
+6. **Units (U):** feet and knots by default (airspeed dial 0–140 kt, vario ±10 kt, altimeter
+   1000 ft per turn of the long hand; HUD wind, height above ground and cloudbase, and the
+   landed panel follow); U switches to metres, km/h and m/s. The physics stays in metres and
+   m/s; only the display converts (`imperial`, `FT`, `KT`, `fmtAlt`, `fmtVs`, `fmtDist`).
+   Added to both pages by `tools/add_units.py`.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| Any key / click | Launch from the start screen |
+| ← | Turn left; if turning right, fly straight |
+| → | Turn right; if turning left, fly straight |
+| Space / tap | Start or stop a turn (last direction turned, default left) |
+| Hold ↑ | Look up |
+| W | Time warp 1/2/4/8× |
+| T | Thermal markers and ridge/thermal lift breakdown (learning aid) |
+| M | Map |
+| U | Units: feet and knots (default), or metres, km/h and m/s |
+| V | Vector overlay: rivers, airfield, labels (RVSS version only) |
+| S | Vario sound |
+| P | Pause |
+| R | Restart |
+| H / Esc | Help |
+
+## RVSS version: `RVSS_sailplane.html`
+
+Published as a separate private Claude artifact: https://claude.ai/artifact/2jhTVzVSfSa7nSSHTM8c2c
+(slug `0e0f4f37-e6c4-4782-a657-68e23a916061`). Republish after changing the local file.
+
+A second single-file version flies over real terrain and land cover around the Rideau Valley
+Soaring School airfield (Kars/Rideau Valley Air Park, CPL3, 45.1031 N 75.6282 W, grass runway
+08/26, 549 m, about 068° true) and north to the Eardley Escarpment in Gatineau Park.
+
+- **Area:** 76 × 80 km on the same 125 m grid; x from −60 to +16 km, z from −16 to +64 km, with
+  the runway at (0, 0). Local flat projection around the airfield.
+- **Elevation:** AWS/Mapzen Terrain Tiles (Terrarium PNG, zoom 11; in Canada the source is
+  NRCan's CDEM), resampled to 125 m. The airfield comes out at 88 m (published 286 ft).
+- **Land cover:** ESA WorldCover 2021, 10 m (read from its 20 m overview), majority class per
+  125 m cell. Tiles N45W078 and N42W078 (the area crosses 45° N).
+- **Embedding:** heights (whole metres, delta-coded per row) and land cover are gzipped and
+  base64 in the page (about 360 KB), unpacked at load with `DecompressionStream`. The main
+  script is a `type="module"` so it can `await` that.
+- **Thermals from land cover:** `heating()` is multiplied by a land-cover factor smoothed over
+  about 600 m (`LC_HEAT`): built-up and bare 1.3, cropland 1.18, grassland 1.05, shrub 0.95,
+  forest 0.78, wetland 0.45, water 0.12.
+- **Ground colours** come from the land cover (`LC_COL`), with a patchwork on farmland.
+- **Wind:** from 210° at 7 m/s, square to the escarpment face (it runs about 120°/300°).
+  Around Kars ridge lift is essentially zero; on the escarpment it reaches about 3 m/s at 80 m
+  above the ground. The best part is roughly 50–55 km north-north-west of the field.
+- **Vector overlay (V toggles, on by default):** rivers in blue (Rideau, Ottawa, and the St.
+  Lawrence), the aerodrome boundary in yellow, the runway outline in white, plus labels:
+  "RVSS 2.1 nm" (or km) on a stem over the field, and each river's name where it is nearest ahead.
+  Lines are cut into ≤125 m pieces, bucketed per 1 km tile and drawn right after the terrain
+  cell they lie in, so hills hide them correctly. Pieces beyond the drawn terrain (14 km) are
+  drawn over the haze and fade with distance, out to 90 km. The St. Lawrence lies 20–30 km
+  south of the terrain grid, so off the grid it sits at its water level (74 m) and the map shows
+  "St. Lawrence n km ↓" at its bottom edge. Data: OpenStreetMap (Rideau relation 13207544,
+  St. Lawrence 6122656, Ottawa 7765262, fetched through Nominatim simplified to 0.0003°;
+  aerodrome way 91322409), stored in local metres in `tools/overlay.json`. OSM's runway way is
+  1150 m long because it includes taxiways, so the sim keeps its own 549 m `RWY`.
+- **Start and landing:** released from tow at 610 m (2000 ft) above the field, 4 km
+  south-south-east of it at (1690, −3625) heading 335°, so the field is straight ahead and you
+  fly on over it toward the escarpment. The view is tilted 4° down (`BASE_LOOK`) so the field
+  sits in the windscreen above the panel.
+  The runway is drawn as a mown strip and marked on the map. Touching down on it shows
+  "Landed at RVSS"; in water, "Landed in the water"; elsewhere, "Landed out".
+- **Rebuilding:** `tools/dem2grid.py` (elevation), `tools/wc2grid.py` (land cover) and
+  `tools/build_rvss.py` (makes `RVSS_sailplane.html` from `sailplane.html` plus the encoded
+  data), then `tools/add_overlay.py` (adds the vector overlay and the start position; run it
+  once on a freshly built page), then `tools/add_units.py` (adds the RVSS-only unit labels and
+  the downward view tilt; it skips the units part if `sailplane.html` already had it). They were run in a scratch folder with the downloaded tiles, which are not kept; paths
+  inside them need adjusting. `build_rvss.py` patches `sailplane.html` by exact text, so after
+  changing `sailplane.html` it may need updating too.
+- **Data credits** (shown in the help): Mapzen/AWS Terrain Tiles (CDEM, Natural Resources
+  Canada); © ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021),
+  CC BY 4.0; rivers and airfield outline © OpenStreetMap contributors, ODbL.
+
+## Files
+
+- `sailplane.html`: the simulator (generated terrain).
+- `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
+- `tools/`: scripts that prepared the RVSS terrain and land-cover data.
+- `happy_landing.jpeg`: original photo of the painted wooden square.
+- `happy_landing_straight.jpg`: that photo straightened, cropped to the wood and brightened
+  (1400×1400, EXIF and GPS removed). The start screen embeds a 900 px copy of it.
+
+## How it works
+
+World units are metres and seconds; x = east, z = north, y = up.
+
+- **Rendering:** Canvas 2D software renderer, no WebGL and no libraries. Terrain is a
+  quadtree of cells: 125 m near the glider, up to 1000 m out to 14 km, drawn back to front
+  (painter's algorithm). Bank is a rotation of the whole canvas. Each cell's outline is sampled
+  every 125 m along its edges, so there are no cracks between cells of different sizes; keep that
+  if you change the terrain renderer.
+- **Terrain:** Gaussian hills and elongated ridges from a seeded RNG, so the terrain is the same
+  every time. The ridges mostly lie across the wind. Heights are precomputed into a 321×321
+  heightmap at 125 m spacing; `hAt()` interpolates it.
+- **Wind:** steady, `WIND_FROM_DEG` / `WIND_SPEED`.
+- **Ridge lift:** the wind velocity dotted with the terrain slope, averaged with the slope just
+  downwind. It decays with height above ground over a depth that scales with hill height. The
+  downwind side of a hill gives sink at 0.8× strength.
+- **Sun:** solar elevation and azimuth for latitude 45° and declination 15°. The clock starts at
+  11:00 and runs `TIME_SCALE` (12×) faster than flight time.
+- **Heating:** sun on the slope (from the slope's angle to the sun) plus overall sun height,
+  boosted on high ground and cut to 35% in cloud shadow.
+- **Thermals:** they spawn near the glider where heating is high. Each grows over 40 s, holds,
+  and fades over its last 60 s; lifetime is 5–12 min. The lift has a Gaussian core with a ring of
+  sinking air around it. The column leans downwind (`RISE` = 3 m/s) and the lift fades out
+  approaching cloudbase.
+- **Clouds:** a cloud forms 45 s after a thermal starts (if it is strong enough) and sits on top
+  of the column. When the thermal dies, the cloud breaks free, drifts with the wind and fades over
+  4–7 min. Clouds cast shadows offset by the sun's position. Inside a cloud the view goes white.
+- **Glider:** 25 m/s cruise, 35° bank in turns, turn rate g·tan(bank)/V. Sink is a simple
+  polar times (load factor)^1.5. Vertical speed = lift − sink. The vario lags about 0.9 s.
+- **Yaw string:** swings briefly when rolling in or out of a turn (adverse yaw), plus turbulence
+  that grows with lift strength and how fast the lift changes.
+- **Landing:** touching the ground ends the flight; R restarts.
+
+## Settings worth changing
+
+Constants in the script of `sailplane.html`:
+
+| Constant | Default | Effect |
+|---|---|---|
+| `WIND_FROM_DEG`, `WIND_SPEED` | 265°, 7 m/s | Wind direction and strength |
+| `TIME_SCALE` | 12 | How fast the sun moves |
+| `tod` (in `resetWorld`) | 11.0 | Start time of day |
+| `STRONG_CHANCE` | 0.08 | Share of strong thermals |
+| `RISE` | 3.0 | Thermal lean (lower = more lean) |
+| `BANK` | 35° | Bank angle in turns |
+| `HALF_FOV` | 47° | Half the horizontal field of view (42 gives less edge distortion) |
+| `BASE_LOOK` | 7° (RVSS: −4°) | Default upward tilt of the view; the RVSS page looks 4° down so the field shows ahead at the start, even in a wide window |
+| `START` | ridge upwind face | Launch position and heading |
+
+## Testing
+
+There is no Node on this machine. Check the page with headless Firefox (set `HOME` to a
+scratch folder so it gets a clean profile):
+
+```sh
+HOME=/tmp/fx firefox --headless --no-remote --screenshot shot.png --window-size=1280,800 file:///path/to/test.html
+```
+
+The RVSS page unpacks its data asynchronously, so a `file://` screenshot is taken before the
+first frame and comes out black. Serve the test copy from a small local HTTP server that also
+answers a `/slow` image request after a few seconds, and add `<img src="/slow">` to the page:
+the screenshot then waits for the load event.
+
+For testing, use a copy of the page with an inline `window.onerror` handler that writes errors
+onto the page, and with `state = 'fly'` set and the `#splash` overlay closed, so it skips the start screen.
