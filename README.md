@@ -163,6 +163,42 @@ on the Saanich Peninsula, Vancouver Island, BC. Built the same way as TSA.
 - **Start:** 2000 ft above the airport, 4 km south-south-west at (−1099, −3587), heading 016°,
   so the runways are straight ahead (09/27 seen nearly side-on).
 
+## YYJ HR version: `YYJ_HR_sailplane.html`
+
+Published as a separate private Claude artifact: https://claude.ai/artifact/UnXp3ghMVrbmY7CvARAUnN
+(slug `e1023396-3b7d-4d5a-b8e9-4e0330542f5b`). Republish after changing the local file.
+
+The YYJ page with a real satellite picture of the ground draped over the terrain, in place of
+the flat land-cover colours. Same area, terrain, land cover (still used for thermals and water
+landings), wind, runways and overlay. About 4.4 MB.
+
+- **Imagery:** Sentinel-2 cloudless 2024 by EOX (https://s2maps.eu), 10 m pixels, a cloud-free
+  summer mosaic. It is the sharpest open imagery that covers the whole 80 × 68 km area, including
+  the US side; 2024 was clearly sharper than the 2021 and 2016 mosaics. Licence CC BY-NC-SA 4.0
+  (non-commercial, share-alike; the 2016 mosaic is CC BY 4.0 if that ever matters). The credit is
+  in the help.
+- **Embedding:** the image is warped to the local grid at 10 m a pixel (8000 × 6800), cut into
+  90 blocks of 8 × 8 km (plus 2 px of overlap) and stored as WebP data URIs (2.8 MB). At load each
+  block gets four smaller copies (20–160 m a pixel), and a mean colour per 125 m cell is taken for
+  the map and for the flat fill under each cell. Decoded, the imagery takes about 300 MB of memory.
+- **Drawing:** each terrain cell is filled with its mean colour as before (this hides cracks
+  between cell sizes), then the photo is drawn over it with an affine map: two triangles a cell,
+  near 125 m cells split into 2 × 2 or 4 × 4, far cells (beyond 3 cell widths) as one quad. Each
+  cell uses the smallest image level whose pixels still cover 0.7 screen pixels (`TEX_PX`). Light
+  and haze are applied first to the cell's patch in an atlas canvas (2048², filled each frame),
+  so the triangles are drawn opaque: lighting a triangle after drawing it darkened its
+  anti-aliased edges twice and showed seams. Beyond about 13 km (haze over 80 %) cells keep the
+  flat colour. Slope shading is gentler (0.6 + 0.45 × sun on the slope) since the photo has its
+  own light and shade; the land-cover patchwork and the per-cell brightness noise are gone.
+- **Speed:** in headless Firefox (software drawing) a frame of the 3D view takes 26–34 ms,
+  against 10 ms for `YYJ_sailplane.html`. Not tested in a browser with GPU canvas or on a phone;
+  it is not in the iPhone app.
+- **Rebuilding:** download the EOX tiles (zoom 14, x 2543–2593, y 5630–5673, about 2200 tiles,
+  17 MB; URL in `tools/site_ortho.py`), then `python3 tools/site_ortho.py yyj <tiles> <out>`
+  (needs ImageMagick 7; about 2 minutes; writes `<out>/ortho.json`), then
+  `python3 tools/build_hr.py yyj <out>`, which makes the page from `YYJ_sailplane.html` by
+  exact-text patches. Rebuild it after rebuilding `YYJ_sailplane.html`.
+
 ## Building a site page (TSA, YYJ)
 
 Site pages are built from `RVSS_sailplane.html`, so they share its renderer, units toggle,
@@ -221,8 +257,9 @@ the new version the next time it opens the app with a connection.
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
 - `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
+- `YYJ_HR_sailplane.html`: the same with 10 m Sentinel-2 satellite imagery draped over the terrain.
 - `iphone/`: the iPhone / iPad web app (touch controls, offline), made by `tools/make_iphone.py`.
-- `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover and overlay data, and build the pages.
+- `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover, imagery and overlay data, and build the pages.
 - `happy_landing.jpeg`: original photo of the painted wooden square.
 - `happy_landing_straight.jpg`: that photo straightened, cropped to the wood and brightened
   (1400×1400, EXIF and GPS removed). The start screen embeds a 900 px copy of it.
