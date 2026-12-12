@@ -107,11 +107,45 @@ Soaring School airfield (Kars/Rideau Valley Air Park, CPL3, 45.1031 N 75.6282 W,
   Canada); © ESA WorldCover project 2021 / contains modified Copernicus Sentinel data (2021),
   CC BY 4.0; rivers and airfield outline © OpenStreetMap contributors, ODbL.
 
+## TSA version: `TSA_sailplane.html`
+
+Published as a separate private Claude artifact: https://claude.ai/artifact/DpYEgMnBuLmswYqmmDrYLc
+Republish after changing the local file.
+
+The same simulator over real terrain around Taipei Songshan Airport (TSA / RCSS), Taiwan. It is
+made from `RVSS_sailplane.html`, so it has the units toggle, vector overlay and gauge pod too.
+
+- **Area:** 80 × 68 km on the 125 m grid; x from −40 to +40 km, z from −42 to +26 km, with the
+  middle of runway 10/28 at (0, 0) = 25.0696 N 121.5525 E. Includes the Taipei basin, Yangmingshan
+  (north), the Linkou tableland (west), the mountains to the south and south-east up to about
+  2100 m, and the sea along the north coast.
+- **Elevation:** AWS/Mapzen Terrain Tiles (Terrarium, zoom 11, x 1712–1718, y 874–878). They hold
+  bathymetry offshore, so heights are clamped at 0, and WorldCover water below 3 m is set to 0.
+  The runway comes out at 2 m (published 5.5 m).
+- **Land cover:** ESA WorldCover 2021 tile N24E120, 20 m overview, majority per cell; no-data
+  (open sea) becomes water.
+- **Runway:** 10/28, 2605 × 60 m asphalt, 092° true (OpenStreetMap way 678331011). Drawn grey,
+  in 125 m pieces so it sorts correctly with the ground along its length.
+- **Overlay:** Tamsui, Keelung, Xindian, Dahan and Jingmei rivers, and the aerodrome boundary
+  (OSM relation 5421750), in `tools/tsa_overlay.json`.
+- **Wind and sun:** from 225° at 7 m/s (summer south-west monsoon), onto Yangmingshan's south-west
+  slopes 10–15 km north of the airport. Sun for latitude 25°.
+- **Start:** 2000 ft above the airport, 4 km south at (695, −3940), heading 350°, runway straight
+  ahead. Touching down on the runway shows "Landed at Songshan".
+- **Rebuilding:** download the inputs listed at the top of `tools/tsa_data.py` into a folder,
+  run `python3 tools/tsa_data.py <downloads> <out>` (pure Python, includes a small PNG decoder;
+  writes `h.b64`, `lc.b64` and `tools/tsa_overlay.json`), then
+  `python3 tools/build_tsa.py <out>`. Rebuild after changing `RVSS_sailplane.html`.
+- **Data credits** (shown in the help): Mapzen/AWS Terrain Tiles (SRTM and other public
+  sources); © ESA WorldCover project 2021 / Copernicus Sentinel data, CC BY 4.0; rivers and airport
+  outline © OpenStreetMap contributors, ODbL.
+
 ## Files
 
 - `sailplane.html`: the simulator (generated terrain).
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
-- `tools/`: scripts that prepared the RVSS terrain and land-cover data.
+- `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
+- `tools/`: scripts that prepared the RVSS and TSA terrain, land-cover and overlay data.
 - `happy_landing.jpeg`: original photo of the painted wooden square.
 - `happy_landing_straight.jpg`: that photo straightened, cropped to the wood and brightened
   (1400×1400, EXIF and GPS removed). The start screen embeds a 900 px copy of it.
