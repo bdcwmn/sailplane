@@ -1,30 +1,52 @@
-"""Build the terrain, land-cover and overlay data for TSA_sailplane.html (Taipei Songshan).
+"""Build terrain, land-cover and overlay data for a site page (TSA, YYJ, ...).
 
-Usage:  python3 tools/tsa_data.py DOWNLOAD_DIR OUT_DIR
+Usage:  python3 tools/site_data.py SITE DOWNLOAD_DIR OUT_DIR
+
+Writes OUT_DIR/h.b64 and OUT_DIR/lc.b64 (gzip + base64, the encoding the pages use) and
+tools/<site>_overlay.json (rivers, aerodrome outline, runways, in local metres).
+Needs only the Python standard library (it has its own small PNG decoder).
 
 DOWNLOAD_DIR holds the inputs (not kept in the repo):
-  ter_X_Y.png  AWS/Mapzen Terrain Tiles, Terrarium encoding, zoom 11, x 1712-1718, y 874-878
+  ter_X_Y.png  AWS/Mapzen Terrain Tiles, Terrarium, zoom 11, for the site's tile range:
                https://s3.amazonaws.com/elevation-tiles-prod/terrarium/11/X/Y.png
-  wc.tif       ESA WorldCover 2021 v200 tile N24E120
-               https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N24E120_Map.tif
-  R*.geojson   OSM rivers from Nominatim lookup (polygon_geojson=1, polygon_threshold=0.0002)
-  R5421750.geojson  the aerodrome boundary (OSM relation 5421750)
-Writes OUT_DIR/h.b64 and OUT_DIR/lc.b64 (gzip + base64, the encoding RVSS_sailplane.html uses)
-and tools/tsa_overlay.json. Needs only the Python standard library.
+  <tile>.tif   ESA WorldCover 2021 v200 tiles named in the site's 'wc' list:
+               https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_<N..W..>_Map.tif
+  R<id>.geojson  OSM rivers and the aerodrome relation, from Nominatim
+               /lookup?osm_ids=R<id>&format=geojson&polygon_geojson=1&polygon_threshold=0.0002
+  apt.osm      OSM API /api/0.6/map?bbox=... around the airport (for the runways)
 """
-import base64, gzip, json, math, os, struct, sys, zlib, array
+import array, base64, gzip, json, math, os, struct, sys, zlib
+import xml.etree.ElementTree as ET
 
-DL, OUT = sys.argv[1], sys.argv[2]
+SITES = {
+    'tsa': dict(
+        name='Taipei Songshan', lat0=25.0696, lon0=121.5525, mz=110770,
+        grid=(-40000, -42000, 641, 545),                       # OX, OZ, NX, NZ (125 m cells)
+        tiles=(1712, 1718, 874, 878),                          # Terrarium x0, x1, y0, y1
+        wc=[('wc.tif', 27, 120)],                              # file, top latitude, left longitude
+        rivers=[('Tamsui River', 'R4549011'), ('Keelung River', 'R4549008'), ('Xindian River', 'R4549010'),
+                ('Dahan River', 'R4549009'), ('Jingmei River', 'R10543062')],
+        aerodrome='R5421750'),
+    'yyj': dict(
+        name='Victoria International', lat0=48.6469, lon0=-123.4258, mz=111204,
+        grid=(-50000, -36000, 641, 545),                       # x -50..+30 km, z -36..+32 km
+        tiles=(317, 324, 703, 709),
+        wc=[('wc_N48W126.tif', 51, -126), ('wc_N48W123.tif', 51, -123)],
+        rivers=[('Cowichan River', 'R11989719'), ('Chemainus River', 'R18194996'),
+                ('Goldstream River', 'R19793439'), ('Sooke River', 'R20140654')],
+        aerodrome='R1374701'),
+}
+
+site = sys.argv[1]; C = SITES[site]
+DL, OUT = sys.argv[2], sys.argv[3]
 HERE = os.path.dirname(os.path.abspath(__file__))
-
-# local flat projection around the middle of runway 10/28
-LAT0, LON0 = 25.0696, 121.5525
-MX = 111320 * math.cos(math.radians(LAT0)); MZ = 110770
-S, OX, OZ, NX, NZ = 125, -40000, -42000, 641, 545          # x -40..+40 km, z -42..+26 km
+LAT0, LON0, MZ = C['lat0'], C['lon0'], C['mz']
+MX = 111320 * math.cos(math.radians(LAT0))
+S = 125; OX, OZ, NX, NZ = C['grid']
 
 
 def png_rgb(path):
-    """Decode an 8-bit RGB, non-interlaced PNG to bytes (no PIL on this machine)."""
+    """Decode an 8-bit RGB, non-interlaced PNG to bytes."""
     d = open(path, 'rb').read(); p = 8; idat = b''
     while p < len(d):
         n, typ = struct.unpack('>I4s', d[p:p + 8])
@@ -48,7 +70,7 @@ def png_rgb(path):
     return out
 
 
-Z, TX0, TX1, TY0, TY1 = 11, 1712, 1718, 874, 878
+Z = 11; TX0, TX1, TY0, TY1 = C['tiles']
 tiles = {(x, y): png_rgb(os.path.join(DL, f'ter_{x}_{y}.png')) for x in range(TX0, TX1 + 1) for y in range(TY0, TY1 + 1)}
 
 
@@ -66,8 +88,8 @@ def sample(lat, lon):
     return (a + (b - a) * tx) * (1 - ty) + (c + (e - c) * tx) * ty
 
 
-# ---------- land cover: WorldCover overview level (20 m) ----------
 def load_wc(path, top, left):
+    """Class lookup in a WorldCover COG, from its first overview (20 m)."""
     data = open(path, 'rb').read()
     u = lambda fmt, o: struct.unpack('<' + fmt, data[o:o + struct.calcsize(fmt)])
     off = u('I', 4)[0]; ifds = []
@@ -94,7 +116,15 @@ def load_wc(path, top, left):
     return cls
 
 
-cls = load_wc(os.path.join(DL, 'wc.tif'), 27, 120)
+wcs = [(top, left, load_wc(os.path.join(DL, f), top, left)) for f, top, left in C['wc']]
+
+
+def cls(lat, lon):
+    for top, left, fn in wcs:
+        if top - 3 <= lat < top and left <= lon < left + 3: return fn(lat, lon)
+    raise ValueError((lat, lon))
+
+
 lc = bytearray(); hist = {}
 for j in range(NZ):
     for i in range(NX):
@@ -107,7 +137,7 @@ for j in range(NZ):
         lc.append(m); hist[m] = hist.get(m, 0) + 1
 print('land cover', sorted(hist.items()))
 
-# ---------- heights: 3x3 anti-aliased samples; the sea (and bathymetry) is set to 0 ----------
+# heights: 3x3 anti-aliased samples; the sea (and bathymetry) is set to 0
 hts = array.array('h'); mn, mx = 1e9, -1e9
 for j in range(NZ):
     zz = OZ + j * S
@@ -119,7 +149,7 @@ for j in range(NZ):
         h = max(0.0, acc / 9)
         if lc[j * NX + i] == 80 and h < 3: h = 0.0
         hts.append(int(round(h))); mn = min(mn, h); mx = max(mx, h)
-print('heights', mn, mx, 'runway', hts[(-OZ // S) * NX + (-OX // S)])
+print('heights', mn, mx, 'origin', hts[(-OZ // S) * NX + (-OX // S)])
 
 delta = array.array('h')
 for j in range(NZ):
@@ -130,13 +160,11 @@ open(os.path.join(OUT, 'h.b64'), 'w').write(base64.b64encode(gzip.compress(delta
 open(os.path.join(OUT, 'lc.b64'), 'w').write(base64.b64encode(gzip.compress(bytes(lc), 9, mtime=0)).decode())
 open(os.path.join(OUT, 'heights.i16'), 'wb').write(hts.tobytes()); open(os.path.join(OUT, 'landcover.u8'), 'wb').write(bytes(lc))
 
-# ---------- overlay: rivers and the aerodrome ----------
+# ---------- overlay: rivers, aerodrome, runways ----------
 xy = lambda lon, lat: [round((lon - LON0) * MX), round((lat - LAT0) * MZ)]
-RIV = [('Tamsui River', 'R4549011'), ('Keelung River', 'R4549008'), ('Xindian River', 'R4549010'),
-       ('Dahan River', 'R4549009'), ('Jingmei River', 'R10543062')]
 X0, X1, Z0, Z1 = OX - 5000, OX + (NX - 1) * S + 5000, OZ - 5000, OZ + (NZ - 1) * S + 5000
 rivers = {}
-for name, f in RIV:
+for name, f in C['rivers']:
     g = json.load(open(os.path.join(DL, f + '.geojson')))['features'][0]['geometry']
     lines = g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]
     res = []
@@ -149,11 +177,32 @@ for name, f in RIV:
         if len(cur) > 1: res.append(cur)
     rivers[name] = [r for r in res if len(r) > 1]
     print(name, [len(r) for r in rivers[name]])
-g = json.load(open(os.path.join(DL, 'R5421750.geojson')))['features'][0]['geometry']
-ring = g['coordinates'][0] if g['type'] == 'Polygon' else g['coordinates'][0][0]
+g = json.load(open(os.path.join(DL, C['aerodrome'] + '.geojson')))['features'][0]['geometry']
+ring = g['coordinates'][0] if g['type'] == 'Polygon' else max((p[0] for p in g['coordinates']), key=len)
 airfield = [xy(*c) for c in ring]
-json.dump({'source': 'OpenStreetMap (c) OpenStreetMap contributors, ODbL. Rivers: Tamsui R4549011, Keelung R4549008, '
-           'Xindian R4549010, Dahan R4549009, Jingmei R10543062 (via Nominatim, simplified 0.0002 deg); aerodrome '
-           'relation 5421750. Local metres: x east, z north from 25.0696 N 121.5525 E.',
-           'rivers': rivers, 'airfield': airfield}, open(os.path.join(HERE, 'tsa_overlay.json'), 'w'), separators=(',', ':'))
-print('airfield points', len(airfield))
+
+# runways: OSM runway ways grouped by ref; ends = the two points farthest apart
+t = ET.parse(os.path.join(DL, 'apt.osm')).getroot()
+nodes = {n.get('id'): (float(n.get('lon')), float(n.get('lat'))) for n in t.iter('node')}
+by_ref = {}
+for w in t.iter('way'):
+    tg = {k.get('k'): k.get('v') for k in w.iter('tag')}
+    if tg.get('aeroway') != 'runway': continue
+    r = by_ref.setdefault(tg.get('ref', w.get('id')), {'pts': [], 'tags': tg})
+    r['pts'] += [xy(*nodes[nd.get('ref')]) for nd in w.iter('nd')]
+runways = []
+for ref, r in by_ref.items():
+    P = r['pts']
+    a, b = max(((p, q) for p in P for q in P), key=lambda pq: math.hypot(pq[0][0] - pq[1][0], pq[0][1] - pq[1][1]))
+    if a[0] > b[0]: a, b = b, a                                  # a = west end
+    L = math.hypot(b[0] - a[0], b[1] - a[1]); hdg = math.degrees(math.atan2(b[0] - a[0], b[1] - a[1])) % 360
+    tg = r['tags']
+    runways.append({'ref': ref, 'x': round((a[0] + b[0]) / 2), 'z': round((a[1] + b[1]) / 2),
+                    'len': float(tg.get('length', round(L))), 'wid': float(tg.get('width', 45)), 'hdg': round(hdg, 1),
+                    'surface': tg.get('surface', 'asphalt')})
+runways.sort(key=lambda r: -r['len'])                             # longest first: the main runway
+print('runways', runways)
+json.dump({'source': f'OpenStreetMap (c) OpenStreetMap contributors, ODbL. Rivers {C["rivers"]}, aerodrome {C["aerodrome"]}, '
+           f'runways from the OSM map API (via Nominatim, simplified 0.0002 deg). Local metres: x east, z north from {LAT0} N {LON0} E.',
+           'rivers': rivers, 'airfield': airfield, 'runways': runways},
+          open(os.path.join(HERE, f'{site}_overlay.json'), 'w'), separators=(',', ':'))

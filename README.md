@@ -127,25 +127,69 @@ made from `RVSS_sailplane.html`, so it has the units toggle, vector overlay and 
 - **Runway:** 10/28, 2605 × 60 m asphalt, 092° true (OpenStreetMap way 678331011). Drawn grey,
   in 125 m pieces so it sorts correctly with the ground along its length.
 - **Overlay:** Tamsui, Keelung, Xindian, Dahan and Jingmei rivers, and the aerodrome boundary
-  (OSM relation 5421750), in `tools/tsa_overlay.json`.
+  (OSM relation 5421750), in `tools/tsa_overlay.json` (with the runway).
 - **Wind and sun:** from 225° at 7 m/s (summer south-west monsoon), onto Yangmingshan's south-west
   slopes 10–15 km north of the airport. Sun for latitude 25°.
 - **Start:** 2000 ft above the airport, 4 km south at (695, −3940), heading 350°, runway straight
   ahead. Touching down on the runway shows "Landed at Songshan".
-- **Rebuilding:** download the inputs listed at the top of `tools/tsa_data.py` into a folder,
-  run `python3 tools/tsa_data.py <downloads> <out>` (pure Python, includes a small PNG decoder;
-  writes `h.b64`, `lc.b64` and `tools/tsa_overlay.json`), then
-  `python3 tools/build_tsa.py <out>`. Rebuild after changing `RVSS_sailplane.html`.
+- **Rebuilding:** see "Building a site page" below (site `tsa`).
 - **Data credits** (shown in the help): Mapzen/AWS Terrain Tiles (SRTM and other public
   sources); © ESA WorldCover project 2021 / Copernicus Sentinel data, CC BY 4.0; rivers and airport
   outline © OpenStreetMap contributors, ODbL.
+
+## YYJ version: `YYJ_sailplane.html`
+
+Published as a separate private Claude artifact: https://claude.ai/artifact/8WHRGX7ZsSnvvr4xiy8ypv
+Republish after changing the local file.
+
+The simulator over real terrain around Victoria International Airport (YYJ / CYYJ), near Sidney
+on the Saanich Peninsula, Vancouver Island, BC. Built the same way as TSA.
+
+- **Area:** 80 × 68 km; x from −50 to +30 km, z from −36 to +32 km, origin at the airport
+  reference point 48.6469 N 123.4258 W. Includes the Saanich Peninsula, Saanich Inlet, the Malahat
+  ridge, the Sooke Hills, Victoria (24 km south), the Cowichan Valley and Duncan, part of the Gulf
+  Islands and San Juan Island, and Juan de Fuca Strait. Highest ground about 1310 m (west).
+- **Elevation:** Terrain Tiles x 317–324, y 703–709 (CDEM in Canada, USGS in the US). The airport
+  comes out at 22 m (published 19 m). Mount Newton (about 220 m) is just south of the field.
+- **Land cover:** WorldCover tiles N48W126 and N48W123 (the area crosses 123° W). Much of the
+  peninsula's farmland is classed as grassland.
+- **Runways:** three, all 61 m asphalt, from OpenStreetMap: 09/27 2133 m at 106° true (the main
+  one), 03/21 1532 m at 044°, 14/32 1524 m at 152°. Touching down on any of them shows
+  "Landed at Victoria".
+- **Overlay:** Cowichan, Chemainus, Goldstream and Sooke rivers (the Koksilah has no OSM river
+  relation, so it is left out), the aerodrome boundary (OSM relation 1374701) and the runways.
+- **Wind and sun:** from 250° at 7 m/s, the usual summer flow up Juan de Fuca Strait, onto the
+  west-facing slopes of the Malahat and the Sooke Hills 10–30 km west. Sun for latitude 48.6°.
+- **Start:** 2000 ft above the airport, 4 km south-south-west at (−1099, −3587), heading 016°,
+  so the runways are straight ahead (09/27 seen nearly side-on).
+
+## Building a site page (TSA, YYJ)
+
+Site pages are built from `RVSS_sailplane.html`, so they share its renderer, units toggle,
+overlay and gauge pod. Rebuild them after changing that page.
+
+1. Download the inputs into a folder: the Terrarium tiles and WorldCover tiles for the site
+   (ranges and file names are in `SITES` in `tools/site_data.py`), the river and aerodrome
+   GeoJSON from Nominatim `lookup` (`polygon_geojson=1&polygon_threshold=0.0002`) saved as
+   `R<relation id>.geojson`, and `apt.osm` from the OSM API `map?bbox=` around the airport (for
+   the runways).
+2. `python3 tools/site_data.py <site> <downloads> <out>`: pure Python (with a small PNG
+   decoder), about 10 s. Writes `<out>/h.b64`, `<out>/lc.b64` and `tools/<site>_overlay.json`
+   (rivers, aerodrome outline, runways grouped by `ref`, longest first).
+3. `python3 tools/build_site.py <site> <out>`: writes `<CODE>_sailplane.html`. The site's grid,
+   wind, latitude, start, river widths and all the page text are in `SITES` in this script.
+
+To add a site, add an entry to `SITES` in both scripts. Pick the grid so the airport is near
+the middle and the interesting ridges are inside, and check `tools/<site>_overlay.json` for the
+runways.
 
 ## Files
 
 - `sailplane.html`: the simulator (generated terrain).
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
-- `tools/`: scripts that prepared the RVSS and TSA terrain, land-cover and overlay data.
+- `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
+- `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover and overlay data, and build the pages.
 - `happy_landing.jpeg`: original photo of the painted wooden square.
 - `happy_landing_straight.jpg`: that photo straightened, cropped to the wood and brightened
   (1400×1400, EXIF and GPS removed). The start screen embeds a 900 px copy of it.
