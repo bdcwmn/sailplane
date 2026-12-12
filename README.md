@@ -31,6 +31,9 @@ Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6
    landed panel follow); U switches to metres, km/h and m/s. The physics stays in metres and
    m/s; only the display converts (`imperial`, `FT`, `KT`, `fmtAlt`, `fmtVs`, `fmtDist`).
    Added to both pages by `tools/add_units.py`.
+7. **Gauge pod:** the full-width instrument panel is replaced by a small rounded pod just wide
+   enough for the three gauges (`drawCockpit`, `podW`/`podT`), so the outside view shows on
+   both sides of it, down to the bottom of the screen. The yaw string is taped just above the pod.
 
 ## Controls
 
