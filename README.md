@@ -188,6 +188,11 @@ runways.
 A web app for the phone in landscape, made by `python3 tools/make_iphone.py` from the four
 desktop pages (rerun it after changing any of them). It works offline once opened online.
 
+Live at **https://bdcwmn.github.io/sailplane/iphone/** (GitHub Pages from `main`, repository
+https://github.com/bdcwmn/sailplane, public). To update the phones: rebuild with
+`make_iphone.py`, commit and push; Pages republishes in a minute or two, and each phone picks up
+the new version the next time it opens the app with a connection.
+
 - **Files:** `index.html` (launcher: pick a site; shows "Saved on this device" once everything is
   cached), `sailplane.html`, `rvss.html`, `tsa.html`, `yyj.html`, `manifest.webmanifest`, `sw.js`,
   and `icon-180/192/512.png` (a white glider on a sky gradient, drawn by the script).
