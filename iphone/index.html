@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sailplane">
+<meta name="theme-color" content="#0b0f15">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sailplane</title>
+<style>
+  :root{color-scheme:dark}
+  html,body{margin:0;min-height:100%;background:#0b0f15;color:#dde6ef;font:16px/1.45 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+  main{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  h1{margin:4px 0 2px;font-size:26px;color:#fff}
+  .sub{margin:0 0 14px;color:#9aa6b4}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px}
+  .site{display:block;padding:14px 16px;border-radius:12px;background:#141a22;border:1px solid #3a4250;color:inherit;text-decoration:none}
+  .site:active{background:#1d2530}
+  .site b{display:block;color:#fff;font-size:18px}
+  .site span{color:#9aa6b4;font-size:14px}
+  #off{margin:14px 0 0;font-size:14px;color:#9aa6b4}
+  #off.ok{color:#7dff8a}
+  .how{margin-top:10px;font-size:14px;color:#9aa6b4}
+</style>
+</head>
+<body>
+<main>
+  <h1>Sailplane</h1>
+  <p class="sub">A glider simulator. Pick where to fly; hold the phone sideways.</p>
+  <div class="list">
+    <a class="site" href="sailplane.html"><b>Sailplane</b><span>Rolling hills, ridges and thermals. The original.</span></a>
+    <a class="site" href="rvss.html"><b>RVSS · Kars, Ontario</b><span>Rideau Valley Soaring School, the Rideau River and the Eardley Escarpment.</span></a>
+    <a class="site" href="tsa.html"><b>TSA · Taipei Songshan</b><span>The Taipei basin, its rivers, and Yangmingshan to the north.</span></a>
+    <a class="site" href="yyj.html"><b>YYJ · Victoria, BC</b><span>The Saanich Peninsula, Saanich Inlet and the Malahat ridge.</span></a>
+  </div>
+  <p id="off">Checking offline storage…</p>
+  <p class="how">To keep it on the iPhone: in Safari, tap Share, then <b>Add to Home Screen</b>. Open it once from the home screen while online; after that it flies without Wi-Fi.</p>
+</main>
+<script>
+// offline: the service worker keeps every page of the app on the phone after the first visit
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script>
+// show whether every page is saved for offline use yet
+const FILES = ["sailplane.html", "rvss.html", "tsa.html", "yyj.html"];
+const off = document.getElementById('off');
+let tries = 0;
+async function check() {
+  if (!('serviceWorker' in navigator) || !window.caches) { off.textContent = 'This browser cannot save the app for offline use.'; return; }
+  if (!/^https:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { off.textContent = 'Offline use needs the app served over HTTPS.'; return; }
+  let have = 0;
+  for (const f of FILES) if (await caches.match(f, { ignoreSearch: true })) have++;
+  if (have === FILES.length) { off.textContent = '✓ Saved on this device: works without Wi-Fi.'; off.className = 'ok'; return; }
+  off.textContent = `Saving for offline use… ${have} of ${FILES.length}`;
+  if (++tries < 120) setTimeout(check, 1000);
+}
+check();
+</script>
+</body>
+</html>

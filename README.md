@@ -183,12 +183,40 @@ To add a site, add an entry to `SITES` in both scripts. Pick the grid so the air
 the middle and the interesting ridges are inside, and check `tools/<site>_overlay.json` for the
 runways.
 
+## iPhone / iPad version: `iphone/`
+
+A web app for the phone in landscape, made by `python3 tools/make_iphone.py` from the four
+desktop pages (rerun it after changing any of them). It works offline once opened online.
+
+- **Files:** `index.html` (launcher: pick a site; shows "Saved on this device" once everything is
+  cached), `sailplane.html`, `rvss.html`, `tsa.html`, `yyj.html`, `manifest.webmanifest`, `sw.js`,
+  and `icon-180/192/512.png` (a white glider on a sky gradient, drawn by the script).
+- **Touch controls:** ◀ and ▶ (84 px, bottom corners, beside the gauge pod) start a turn that way;
+  either one during a turn flies straight, and the active one lights up. Hold **▲ Look** to look
+  up. **☰** opens a menu (pause, time warp, map, overlay, thermal markers, units, vario sound,
+  help, restart, all sites); the sim pauses while it is open. Tapping the view still toggles a
+  turn, and after a landing it restarts. The keyboard still works (iPad with a keyboard).
+- **Layout:** `viewport-fit=cover`; the HUD, map and buttons stay clear of the notch and home
+  bar (safe-area insets, read into `SAFE` from a hidden probe). On screens under 500 px tall the
+  gauges are larger (`pt` at 66 % of the height) and the map is at most 36 % of the height.
+  Holding the phone upright shows "Turn your phone sideways".
+- **Offline:** `sw.js` caches every file on install and answers from the cache first. Its cache
+  name holds a hash of the files, so a rebuild makes phones fetch the new version (on the next
+  launch with a connection) and drops the old cache. The pages register it only over HTTPS or on
+  localhost. Needs iOS 16.4 or later (`DecompressionStream`).
+- **Installing:** serve `iphone/` over HTTPS (for example GitHub Pages), open it in Safari, tap
+  Share → Add to Home Screen, and open it once from the home screen while online.
+- **Tested** with headless Firefox at 844 × 390 (iPhone 14 landscape): flight view, menu, start
+  screen and launcher; the service worker cached all files, and with the web server stopped
+  the pages still loaded from the cache. Not yet tried on a real iPhone.
+
 ## Files
 
 - `sailplane.html`: the simulator (generated terrain).
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
 - `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
+- `iphone/`: the iPhone / iPad web app (touch controls, offline), made by `tools/make_iphone.py`.
 - `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover and overlay data, and build the pages.
 - `happy_landing.jpeg`: original photo of the painted wooden square.
 - `happy_landing_straight.jpg`: that photo straightened, cropped to the wood and brightened
