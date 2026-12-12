@@ -1,6 +1,6 @@
-"""Make a high-resolution imagery page (YYJ_HR_sailplane.html) from a site page.
+"""Make a high-resolution imagery page (<CODE>_HR_sailplane.html) from a site page.
 
-Usage:  python3 tools/build_hr.py SITE ORTHO_DIR
+Usage:  python3 tools/build_hr.py SITE ORTHO_DIR        (SITE: yyj, tsa, rvss)
 
 Reads <CODE>_sailplane.html and ORTHO_DIR/ortho.json (from tools/site_ortho.py) and writes
 <CODE>_HR_sailplane.html: the same simulator, with the satellite image draped over the terrain.
@@ -11,6 +11,8 @@ import json, os, sys
 
 SITES = {
     'yyj': dict(src='YYJ_sailplane.html', out='YYJ_HR_sailplane.html', code='YYJ'),
+    'tsa': dict(src='TSA_sailplane.html', out='TSA_HR_sailplane.html', code='TSA'),
+    'rvss': dict(src='RVSS_sailplane.html', out='RVSS_HR_sailplane.html', code='RVSS'),
 }
 site = sys.argv[1]; C = SITES[site]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -35,8 +37,7 @@ sub('with drifting cumulus clouds,', 'with 10 m Sentinel-2 satellite imagery dra
 sub('The terrain and land cover are real;', 'The terrain, land cover and the satellite picture of the ground are real;')
 sub('<b>Where you are.</b> Real terrain and land cover around',
     '<b>Where you are.</b> Real terrain, land cover and satellite imagery (10 m, summer 2024) around')
-sub('Rivers, airport outline and runways: © OpenStreetMap contributors, ODbL.</p>',
-    'Rivers, airport outline and runways: © OpenStreetMap contributors, ODbL. ' + CREDIT + '</p>')
+sub('© OpenStreetMap contributors, ODbL.</p>', '© OpenStreetMap contributors, ODbL. ' + CREDIT + '</p>')
 
 # ---- load the imagery: blocks, their smaller (mip) levels, and mean colours per 125 m cell ----
 tiles = [dict(x=t['x'], z1=t['z1'], w=t['w'], h=t['h'], d=t['d']) for t in O['tiles']]

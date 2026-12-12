@@ -163,22 +163,29 @@ on the Saanich Peninsula, Vancouver Island, BC. Built the same way as TSA.
 - **Start:** 2000 ft above the airport, 4 km south-south-west at (−1099, −3587), heading 016°,
   so the runways are straight ahead (09/27 seen nearly side-on).
 
-## YYJ HR version: `YYJ_HR_sailplane.html`
+## HR versions: `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`
 
-Published as a separate private Claude artifact: https://claude.ai/artifact/UnXp3ghMVrbmY7CvARAUnN
-(slug `e1023396-3b7d-4d5a-b8e9-4e0330542f5b`). Republish after changing the local file.
+Each is published as a separate private Claude artifact; republish after changing the local file.
 
-The YYJ page with a real satellite picture of the ground draped over the terrain, in place of
-the flat land-cover colours. Same area, terrain, land cover (still used for thermals and water
-landings), wind, runways and overlay. About 4.4 MB.
+| Page | Artifact | Slug | Size |
+|---|---|---|---|
+| `YYJ_HR_sailplane.html` | https://claude.ai/artifact/UnXp3ghMVrbmY7CvARAUnN | `e1023396-3b7d-4d5a-b8e9-4e0330542f5b` | 4.4 MB |
+| `TSA_HR_sailplane.html` | https://claude.ai/artifact/2mhmRw1AMRx7yx4tSRBprQ | `0e56fccc-c851-4622-86de-47d3675345bd` | 7.6 MB |
+| `RVSS_HR_sailplane.html` | https://claude.ai/artifact/5EKXGUvSJs9EtQTPWKBGk6 | `2240a35d-3ea6-4a61-b97b-10d46f9c462f` | 6.8 MB |
+
+The YYJ, TSA and RVSS pages with a real satellite picture of the ground draped over the terrain,
+in place of the flat land-cover colours. Same area, terrain, land cover (still used for thermals
+and water landings), wind, runways and overlay. `sailplane.html` has made-up terrain, so it has
+no HR version.
 
 - **Imagery:** Sentinel-2 cloudless 2024 by EOX (https://s2maps.eu), 10 m pixels, a cloud-free
-  summer mosaic. It is the sharpest open imagery that covers the whole 80 × 68 km area, including
-  the US side; 2024 was clearly sharper than the 2021 and 2016 mosaics. Licence CC BY-NC-SA 4.0
-  (non-commercial, share-alike; the 2016 mosaic is CC BY 4.0 if that ever matters). The credit is
-  in the help.
-- **Embedding:** the image is warped to the local grid at 10 m a pixel (8000 × 6800), cut into
-  90 blocks of 8 × 8 km (plus 2 px of overlap) and stored as WebP data URIs (2.8 MB). At load each
+  summer mosaic. It is the sharpest open imagery that covers each whole area, across borders and
+  out to sea; at YYJ, 2024 was clearly sharper than the 2021 and 2016 mosaics. Licence CC BY-NC-SA
+  4.0 (non-commercial, share-alike; the 2016 mosaic is CC BY 4.0 if that ever matters). The credit
+  is in the help.
+- **Embedding:** the image is warped to the page's local grid at 10 m a pixel (YYJ and TSA
+  8000 × 6800, RVSS 7600 × 8000), cut into blocks of 8 × 8 km (plus 2 px of overlap) and stored as
+  WebP data URIs (YYJ 2.8 MB, TSA 5.2 MB, RVSS 4.6 MB; open water compresses best). At load each
   block gets four smaller copies (20–160 m a pixel), and a mean colour per 125 m cell is taken for
   the map and for the flat fill under each cell. Decoded, the imagery takes about 300 MB of memory.
 - **Drawing:** each terrain cell is filled with its mean colour as before (this hides cracks
@@ -190,14 +197,18 @@ landings), wind, runways and overlay. About 4.4 MB.
   anti-aliased edges twice and showed seams. Beyond about 13 km (haze over 80 %) cells keep the
   flat colour. Slope shading is gentler (0.6 + 0.45 × sun on the slope) since the photo has its
   own light and shade; the land-cover patchwork and the per-cell brightness noise are gone.
-- **Speed:** in headless Firefox (software drawing) a frame of the 3D view takes 26–34 ms,
-  against 10 ms for `YYJ_sailplane.html`. Not tested in a browser with GPU canvas or on a phone;
-  it is not in the iPhone app.
-- **Rebuilding:** download the EOX tiles (zoom 14, x 2543–2593, y 5630–5673, about 2200 tiles,
-  17 MB; URL in `tools/site_ortho.py`), then `python3 tools/site_ortho.py yyj <tiles> <out>`
-  (needs ImageMagick 7; about 2 minutes; writes `<out>/ortho.json`), then
-  `python3 tools/build_hr.py yyj <out>`, which makes the page from `YYJ_sailplane.html` by
-  exact-text patches. Rebuild it after rebuilding `YYJ_sailplane.html`.
+- **Alignment:** checked on the warped images: the runway centres from OpenStreetMap (YYJ 09/27,
+  Songshan 10/28, the RVSS strip) fall on the runways in the photo.
+- **Speed:** in headless Firefox (software drawing) a frame of the 3D view takes 25–34 ms,
+  against 10 ms for the land-cover pages. Not tested in a browser with GPU canvas or on a phone;
+  they are not in the iPhone app.
+- **Rebuilding:** download the EOX tiles at zoom 14 (URL in `tools/site_ortho.py`; it prints the
+  tile range when tiles are missing: YYJ x 2543–2593, y 5630–5673; TSA x 13705–13742,
+  y 7000–7032; RVSS x 4715–4759, y 5849–5896; 1250–2200 tiles, 14–21 MB a site), then
+  `python3 tools/site_ortho.py <site> <tiles> <out>` (needs ImageMagick 7; about 2 minutes;
+  writes `<out>/ortho.json`), then `python3 tools/build_hr.py <site> <out>` (site `yyj`, `tsa` or
+  `rvss`), which makes the page from the site's land-cover page by exact-text patches. Rebuild it
+  after rebuilding that page.
 
 ## Building a site page (TSA, YYJ)
 
@@ -257,7 +268,7 @@ the new version the next time it opens the app with a connection.
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
 - `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
-- `YYJ_HR_sailplane.html`: the same with 10 m Sentinel-2 satellite imagery draped over the terrain.
+- `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`: the same three with 10 m Sentinel-2 satellite imagery draped over the terrain.
 - `iphone/`: the iPhone / iPad web app (touch controls, offline), made by `tools/make_iphone.py`.
 - `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover, imagery and overlay data, and build the pages.
 - `happy_landing.jpeg`: original photo of the painted wooden square.

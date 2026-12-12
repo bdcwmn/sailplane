@@ -1,4 +1,4 @@
-"""Make orthoimagery texture tiles for a high-resolution site page (YYJ_HR, ...).
+"""Make orthoimagery texture tiles for a high-resolution site page (YYJ_HR, TSA_HR, RVSS_HR).
 
 Usage:  python3 tools/site_ortho.py SITE TILE_DIR OUT_DIR
 
@@ -19,6 +19,8 @@ import base64, json, math, os, subprocess, sys
 
 SITES = {
     'yyj': dict(lat0=48.6469, lon0=-123.4258, mz=111204, area=(-50000, -36000, 30000, 32000)),
+    'tsa': dict(lat0=25.0696, lon0=121.5525, mz=110770, area=(-40000, -42000, 40000, 26000)),
+    'rvss': dict(lat0=45.1031, lon0=-75.6282, mz=110574, area=(-60000, -16000, 16000, 64000)),
 }
 Z = 14; RES = 10; BLOCK = 8000; PAD = 2; QUALITY = 72
 
