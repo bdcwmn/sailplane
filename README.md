@@ -213,7 +213,7 @@ the new version the next time it opens the app with a connection.
   Share → Add to Home Screen, and open it once from the home screen while online.
 - **Tested** with headless Firefox at 844 × 390 (iPhone 14 landscape): flight view, menu, start
   screen and launcher; the service worker cached all files, and with the web server stopped
-  the pages still loaded from the cache. Not yet tried on a real iPhone.
+  the pages still loaded from the cache. Confirmed working on an iPhone on 2026-12-12.
 
 ## Files
 
