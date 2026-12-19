@@ -184,6 +184,47 @@ on the Saanich Peninsula, Vancouver Island, BC. Built the same way as TSA.
 - **Start:** 2000 ft above the airport, 4 km south-south-west at (−1099, −3587), heading 016°,
   so the runways are straight ahead (09/27 seen nearly side-on).
 
+## YYC version: `YYC_sailplane.html`
+
+Published as a separate private Claude artifact: https://claude.ai/artifact/G6EKvENizaXyhT2LRRFwRd
+(slug `7a3402e4-17e8-402b-8c4b-37fabceaa51c`). Republish after changing the local file.
+
+The simulator over real terrain around Calgary International Airport (YYC / CYYC), Alberta, with
+the foothills and the front ranges of the Rockies to the west for ridge soaring. Built the same
+way as TSA and YYJ, plus the "high site" changes below.
+
+- **Area:** 90 × 76 km on the 125 m grid (721 × 609); x from −75 to +15 km, z from −50 to
+  +26 km, origin at the airport reference point 51.1219 N 114.0133 W. The airport is near the
+  east edge so the grid reaches west over the foothills to the front ranges (Kananaskis, the
+  Ghost and Bow valleys), south to Okotoks and Black Diamond and north to Airdrie. Heights
+  951–2972 m; the airport comes out at 1083 m (published 1084 m).
+- **Elevation:** Terrain Tiles x 369–376, y 682–688 (CDEM). **Land cover:** four WorldCover
+  tiles, N48W117, N51W117, N48W114 and N51W114 (the area crosses 51° N and 114° W).
+- **Runways:** three, from OpenStreetMap through the Overpass API (the OSM map API's bbox
+  around so big an airport is too heavy): 17L/35R 4267 × 60 m concrete at 000° true, 17R/35L
+  3863 × 61 m and 11/29 2438 × 61 m asphalt (120° true). The old 08/26 closed in 2014.
+- **Overlay:** the Bow, Elbow, Sheep, Highwood and Ghost rivers, Fish Creek and Nose Creek, and
+  the aerodrome boundary (OSM way 234496840; a way, not a relation).
+- **Wind and sun:** from 240° at **9 m/s** (17 kt; the other sites have 7): the foothill ridges
+  run north-west to south-east, so this meets their south-west faces square on, close to
+  Calgary's usual westerlies. At 7 m/s the foothills hardly soar. Sun for latitude 51.1°.
+- **Ridge lift** (measured with the page's own `ridgeLift` at 150 m above the ground, 500 m
+  apart): over 1 m/s nowhere east of about 35 km west; in patches of 1–2.6 m/s on the steeper
+  foothill ridges 35–50 km out (1500–1900 m); 3–8 m/s almost everywhere on the front ranges
+  55–75 km out. The near foothills (20–35 km) are too gentle at 125 m to hold a glider up.
+- **High site:** the page was written for ground near sea level. `build_site.py` gives a site
+  with `high=` a `SITE_BASE` (1083 m, the plains) and measures from it, not from sea level:
+  cloudbase `CB_LO + CB_SPAN × day` = 1900–3500 m above sea level (6200–11,500 ft; 2400 m above
+  the airport by mid-afternoon), sun heating `1 + (h − SITE_BASE) / 900`, ridge-lift depth
+  `250 + 0.9 × (relief − SITE_BASE)` and the cloud-shadow offset. Rivers just off the grid are
+  drawn at the ground at its edge instead of at sea level. Without these, heating would double
+  on the plains and quadruple in the mountains, and cloudbase would be under the mountain tops.
+- **Start:** 2000 ft above the airport, 4 km east-south-east at (4000, −1500), heading 280°,
+  across the field toward the foothills.
+- **Not done:** no HR (satellite imagery) version yet, and the Rockies beyond the grid aren't
+  drawn (terrain is drawn out to about 14 km anyway).
+- **Rebuilding:** see "Building a site page" (site `yyc`).
+
 ## HR versions: `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`
 
 Each is published as a separate private Claude artifact; republish after changing the local file.
@@ -231,7 +272,7 @@ no HR version.
   `rvss`), which makes the page from the site's land-cover page by exact-text patches. Rebuild it
   after rebuilding that page.
 
-## Building a site page (TSA, YYJ)
+## Building a site page (TSA, YYJ, YYC)
 
 Site pages are built from `RVSS_sailplane.html`, so they share its renderer, units toggle,
 overlay and gauge pod. Rebuild them after changing that page.
@@ -253,8 +294,8 @@ runways.
 
 ## iPhone / iPad version: `iphone/`
 
-A web app for the phone in landscape, made by `python3 tools/make_iphone.py` from the four
-desktop pages (rerun it after changing any of them). It works offline once opened online.
+A web app for the phone in landscape, made by `python3 tools/make_iphone.py` from the five
+land-cover desktop pages (rerun it after changing any of them). It works offline once opened online.
 
 Live at **https://bdcwmn.github.io/sailplane/iphone/** (GitHub Pages from `main`, repository
 https://github.com/bdcwmn/sailplane, public). To update the phones: rebuild with
@@ -262,7 +303,7 @@ https://github.com/bdcwmn/sailplane, public). To update the phones: rebuild with
 the new version the next time it opens the app with a connection.
 
 - **Files:** `index.html` (launcher: pick a site; shows "Saved on this device" once everything is
-  cached), `sailplane.html`, `rvss.html`, `tsa.html`, `yyj.html`, `manifest.webmanifest`, `sw.js`,
+  cached), `sailplane.html`, `rvss.html`, `tsa.html`, `yyj.html`, `yyc.html`, `manifest.webmanifest`, `sw.js`,
   and `icon-180/192/512.png` (a white glider on a sky gradient, drawn by the script).
 - **Touch controls:** ◀ and ▶ (84 px, bottom corners, beside the gauge pod) start a turn that way;
   either one during a turn flies straight, and the active one lights up. Hold **▲ Look** to look
@@ -302,6 +343,7 @@ the new version the next time it opens the app with a connection.
 - `RVSS_sailplane.html`: the simulator over real terrain around RVSS.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
 - `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
+- `YYC_sailplane.html`: the simulator over real terrain around Calgary International, Alberta, with the foothills and the front ranges.
 - `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`: the same three with 10 m Sentinel-2 satellite imagery draped over the terrain.
 - `iphone/`: the iPhone / iPad web app (touch controls, offline), made by `tools/make_iphone.py`.
 - `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover, imagery and overlay data, and build the pages.

@@ -3,9 +3,9 @@ service worker so they run offline once the app has been opened online.
 
     python3 tools/make_iphone.py
 
-Reads sailplane.html, RVSS_sailplane.html, TSA_sailplane.html and YYJ_sailplane.html and writes
+Reads sailplane.html, RVSS_sailplane.html, TSA_sailplane.html, YYJ_sailplane.html and YYC_sailplane.html and writes
   iphone/index.html            launcher: pick a site; shows when it is saved for offline use
-  iphone/sailplane.html, rvss.html, tsa.html, yyj.html
+  iphone/sailplane.html, rvss.html, tsa.html, yyj.html, yyc.html
   iphone/manifest.webmanifest, iphone/sw.js, iphone/icon-180.png, icon-192.png, icon-512.png
 Serve iphone/ over HTTPS (GitHub Pages, say): service workers need HTTPS (or localhost).
 Patches by exact text; each replacement must match exactly once. Rerun after changing a page.
@@ -22,6 +22,7 @@ PAGES = [  # source, output, launcher title, launcher blurb
     ('RVSS_sailplane.html', 'rvss.html', 'RVSS · Kars, Ontario', 'Rideau Valley Soaring School, the Rideau River and the Eardley Escarpment.'),
     ('TSA_sailplane.html', 'tsa.html', 'TSA · Taipei Songshan', 'The Taipei basin, its rivers, and Yangmingshan to the north.'),
     ('YYJ_sailplane.html', 'yyj.html', 'YYJ · Victoria, BC', 'The Saanich Peninsula, Saanich Inlet and the Malahat ridge.'),
+    ('YYC_sailplane.html', 'yyc.html', 'YYC · Calgary, AB', 'The prairie, the foothills and the front ranges of the Rockies.'),
 ]
 
 HEAD = """<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">

@@ -1,4 +1,4 @@
-"""Build terrain, land-cover and overlay data for a site page (TSA, YYJ, ...).
+"""Build terrain, land-cover and overlay data for a site page (TSA, YYJ, YYC, ...).
 
 Usage:  python3 tools/site_data.py SITE DOWNLOAD_DIR OUT_DIR
 
@@ -13,7 +13,8 @@ DOWNLOAD_DIR holds the inputs (not kept in the repo):
                https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_<N..W..>_Map.tif
   R<id>.geojson  OSM rivers and the aerodrome relation, from Nominatim
                /lookup?osm_ids=R<id>&format=geojson&polygon_geojson=1&polygon_threshold=0.0002
-  apt.osm      OSM API /api/0.6/map?bbox=... around the airport (for the runways)
+  apt.osm      OSM API /api/0.6/map?bbox=... around the airport (for the runways); for a big airport
+               (YYC) the Overpass API instead: way["aeroway"="runway"](bbox);(._;>;);out body;
 """
 import array, base64, gzip, json, math, os, struct, sys, zlib
 import xml.etree.ElementTree as ET
@@ -35,6 +36,16 @@ SITES = {
         rivers=[('Cowichan River', 'R11989719'), ('Chemainus River', 'R18194996'),
                 ('Goldstream River', 'R19793439'), ('Sooke River', 'R20140654')],
         aerodrome='R1374701'),
+    'yyc': dict(
+        name='Calgary International', lat0=51.1219, lon0=-114.0133, mz=111251,
+        grid=(-75000, -50000, 721, 609),                       # x -75..+15 km, z -50..+26 km: the foothills west
+        tiles=(369, 376, 682, 688),
+        wc=[('wc_N48W117.tif', 51, -117), ('wc_N51W117.tif', 54, -117),
+            ('wc_N48W114.tif', 51, -114), ('wc_N51W114.tif', 54, -114)],
+        rivers=[('Bow River', 'R9631291'), ('Elbow River', 'R12445149'), ('Sheep River', 'R15066674'),
+                ('Highwood River', 'R14904423'), ('Fish Creek', 'R11183047'), ('Nose Creek', 'R12445151'),
+                ('Ghost River', 'R16337331')],
+        aerodrome='W234496840'),                               # a way, not a relation; runways via Overpass
 }
 
 site = sys.argv[1]; C = SITES[site]

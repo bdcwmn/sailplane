@@ -46,6 +46,28 @@ SITES = {
 """,
         ground='towns, farmland and bare ground heat best, grassland a little less, forest poorly, and the sea, lakes, rivers and wetlands hardly at all.',
         elev_src='Canadian Digital Elevation Model, Natural Resources Canada; USGS'),
+    'yyc': dict(
+        out='YYC_sailplane.html', code='YYC', where='Calgary',
+        grid=(-75000, -50000, 721, 609), origin='Calgary International Airport (YYC / CYYC) reference point, 51.1219 N 114.0133 W',
+        wind=240, wind_speed=9, lat=51.1,
+        start=(4000, -1500, 280, '4 km east-south-east of the airport, heading across it toward the foothills'),
+        # a high site: the plains are at about 1080 m, so cloudbase, heating, ridge depth and cloud
+        # shadows are measured from there, not from sea level (see "high site" below)
+        high=dict(base=1083, cb=(1900, 1600)),
+        river_w={'Bow River': (100, 2, 7), 'Elbow River': (40, 1.5, 5), 'Sheep River': (35, 1.5, 5),
+                 'Highwood River': (40, 1.5, 5), 'Fish Creek': (10, 1.5, 4), 'Nose Creek': (8, 1.5, 4),
+                 'Ghost River': (25, 1.5, 4)},
+        river_note='Rivers around Calgary: the Bow and Elbow through the city, the Ghost, Sheep and Highwood from the foothills, Fish Creek and Nose Creek.',
+        search='over real terrain around Calgary International Airport (YYC), Alberta, the prairie, the foothills and the front ranges of the Rocky Mountains,',
+        splash="""      <p>You release from tow at 2000 ft, 4 km east-south-east of Calgary International Airport, heading west across the field. The terrain and land cover are real; the wind is from the west-south-west at 17 kt. Cloudbase is high: up to 11,500 ft.</p>
+      <p><b>Thermals:</b> the city, farmland and bare ground heat best, the forested foothills less, lakes and rivers hardly at all. Clouds mark them, then drift off.</p>
+      <p><b>Ridge:</b> the steeper foothills, 35–50 km west, and the front ranges of the Rockies, 55–75 km west, face the wind.</p>""",
+        map_size='90 × 76 km', rivers_list='Bow, Elbow, Ghost, Sheep, Highwood, Fish Creek, Nose Creek',
+        where_you_are="""    <p><b>Where you are.</b> Real terrain and land cover around Calgary, Alberta. The airport is Calgary International (YYC / CYYC), 1084 m (3557 ft) above sea level on the prairie north-east of the city, with three runways: 17L/35R (4267 m), 17R/35L (3863 m) and 11/29 (2438 m). Downtown and the Bow River are about 9 km south-south-west, Cochrane 30 km west-north-west, Okotoks 43 km south. Land back on any runway for a proper landing; anywhere else is a landout, and lakes and rivers are water.</p>
+    <p><b>Ridge lift.</b> The wind blows steadily from the west-south-west at 9 m/s (17 kt), a little stronger than at the other sites. Where it hits a slope it is pushed upward. The prairie around the airport is nearly flat, so head west: the foothills begin 20–30 km out, ridge after ridge running north-west to south-east with their south-west faces into the wind. The near ones are gentle; the steeper ridges 35–50 km out, 1500–1900 m high, give patches of 1–2.5 m/s. Beyond them the front ranges of the Rockies rise to nearly 3000 m, 55–75 km west-south-west, with the steepest faces and the strongest lift of all. Lift is strongest when the wind meets the slope head-on and fades as you climb well above the hilltop. Avoid the downwind side, where the air sinks.</p>
+""",
+        ground='the city, farmland and bare ground heat best, grassland a little less, forest poorly, and lakes, rivers and wetlands hardly at all.',
+        elev_src='Canadian Digital Elevation Model, Natural Resources Canada'),
 }
 
 site = sys.argv[1]; C = SITES[site]
@@ -187,6 +209,8 @@ rep("""  {   // RVSS runway, drawn larger than scale so it shows
 
 # ---------- wind, sun, start ----------
 rep("const WIND_FROM_DEG = 210; ", f"const WIND_FROM_DEG = {C['wind']}; ")
+if 'wind_speed' in C:
+    rep("const WIND_SPEED = 7;               // m/s", f"const WIND_SPEED = {C['wind_speed']};               // m/s")
 rep("const LAT = 45 * D2R, DEC = 15 * D2R;", f"const LAT = {C['lat']} * D2R, DEC = 15 * D2R;")
 sx, sz, sh, snote = C['start']
 rep("const START = { x: 1690, z: -3625, hdg: 335 * D2R };   // 4 km south-south-east of the field, heading straight for it (and on toward the escarpment)",
@@ -215,6 +239,25 @@ rep("What the ground is made of matters most: ploughed fields, villages and bare
 rep("Elevation: Mapzen/AWS Terrain Tiles (Canadian Digital Elevation Model, Natural Resources Canada).",
     f"Elevation: Mapzen/AWS Terrain Tiles ({C['elev_src']}).")
 rep("Rivers and airfield outline: © OpenStreetMap contributors, ODbL.", "Rivers, airport outline and runways: © OpenStreetMap contributors, ODbL.")
+
+# ---------- high site: measure from the plains, not from sea level ----------
+# The page was made for ground near sea level: cloudbase is a fixed height above sea level,
+# heating grows with height above sea level, and ridge-lift depth and cloud shadows treat height
+# above sea level as height above the ground. At a high site these are measured from SITE_BASE.
+if 'high' in C:
+    B = C['high']['base']; lo, span = C['high']['cb']
+    rep("let cloudBase = 1600;",
+        f"const SITE_BASE = {B};              // height of the plains, m; heating and ridge depth count from here\n"
+        f"const CB_LO = {lo}, CB_SPAN = {span};   // cloudbase above sea level: early morning, and its rise by mid-afternoon\n"
+        "let cloudBase = CB_LO + CB_SPAN * 0.7;")
+    rep("(700 + 1300 * dayF)", "(CB_LO + CB_SPAN * dayF)")
+    rep("cloudBase = 700 + 1300 * dayFactor();", "cloudBase = CB_LO + CB_SPAN * dayFactor();")
+    rep("h *= 1 + hAt(x, z) / 900;", "h *= 1 + Math.max(0, hAt(x, z) - SITE_BASE) / 900;")
+    rep("const k = Math.max(0, c.base - 150) / Math.max(0.08, sun.y);",
+        "const k = Math.max(0, c.base - SITE_BASE - 150) / Math.max(0.08, sun.y);")
+    rep("const L = 250 + 0.9 * relief;", "const L = 250 + 0.9 * Math.max(0, relief - SITE_BASE);")
+    rep("const ovlH = (x, z) => inGrid(x, z) ? hAt(x, z) + 2 : 2;    // off the grid: sea level",
+        "const ovlH = (x, z) => hAt(clamp(x, HM_OX, HM_X1), clamp(z, HM_OZ, HM_Z1)) + 2;   // off the grid: the ground at the edge")
 
 bad = [m.group(0) for m in re.finditer(r'RVSS|Rideau|Lawrence|Kars|Eardley', s)]
 assert not bad, bad[:5]
