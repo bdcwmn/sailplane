@@ -221,11 +221,11 @@ way as TSA and YYJ, plus the "high site" changes below.
   on the plains and quadruple in the mountains, and cloudbase would be under the mountain tops.
 - **Start:** 2000 ft above the airport, 4 km east-south-east at (4000, −1500), heading 280°,
   across the field toward the foothills.
-- **Not done:** no HR (satellite imagery) version yet, and the Rockies beyond the grid aren't
-  drawn (terrain is drawn out to about 14 km anyway).
+- **HR version:** `YYC_HR_sailplane.html`, see "HR versions".
+- **Not done:** the Rockies beyond the grid aren't drawn (terrain is drawn out to about 14 km anyway).
 - **Rebuilding:** see "Building a site page" (site `yyc`).
 
-## HR versions: `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`
+## HR versions: `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`, `YYC_HR_sailplane.html`
 
 Each is published as a separate private Claude artifact; republish after changing the local file.
 
@@ -234,8 +234,9 @@ Each is published as a separate private Claude artifact; republish after changin
 | `YYJ_HR_sailplane.html` | https://claude.ai/artifact/UnXp3ghMVrbmY7CvARAUnN | `e1023396-3b7d-4d5a-b8e9-4e0330542f5b` | 4.4 MB |
 | `TSA_HR_sailplane.html` | https://claude.ai/artifact/2mhmRw1AMRx7yx4tSRBprQ | `0e56fccc-c851-4622-86de-47d3675345bd` | 7.6 MB |
 | `RVSS_HR_sailplane.html` | https://claude.ai/artifact/5EKXGUvSJs9EtQTPWKBGk6 | `2240a35d-3ea6-4a61-b97b-10d46f9c462f` | 6.8 MB |
+| `YYC_HR_sailplane.html` | https://claude.ai/artifact/6nP4yeiVj7SuZBAtXPPrfA | `2ed3c360-26ca-481e-aeba-cdb4e5ddb359` | 8.2 MB |
 
-The YYJ, TSA and RVSS pages with a real satellite picture of the ground draped over the terrain,
+The YYJ, TSA, RVSS and YYC pages with a real satellite picture of the ground draped over the terrain,
 in place of the flat land-cover colours. Same area, terrain, land cover (still used for thermals
 and water landings), wind, runways and overlay. `sailplane.html` has made-up terrain, so it has
 no HR version.
@@ -246,10 +247,11 @@ no HR version.
   4.0 (non-commercial, share-alike; the 2016 mosaic is CC BY 4.0 if that ever matters). The credit
   is in the help.
 - **Embedding:** the image is warped to the page's local grid at 10 m a pixel (YYJ and TSA
-  8000 × 6800, RVSS 7600 × 8000), cut into blocks of 8 × 8 km (plus 2 px of overlap) and stored as
-  WebP data URIs (YYJ 2.8 MB, TSA 5.2 MB, RVSS 4.6 MB; open water compresses best). At load each
+  8000 × 6800, RVSS 7600 × 8000, YYC 9000 × 7600), cut into blocks of 8 × 8 km (plus 2 px of
+  overlap) and stored as WebP data URIs (YYJ 2.8 MB, TSA 5.2 MB, RVSS 4.6 MB, YYC 5.5 MB; open
+  water compresses best). At load each
   block gets four smaller copies (20–160 m a pixel), and a mean colour per 125 m cell is taken for
-  the map and for the flat fill under each cell. Decoded, the imagery takes about 300 MB of memory.
+  the map and for the flat fill under each cell. Decoded, the imagery takes about 300 MB of memory (YYC, 120 blocks: about 400 MB).
 - **Drawing:** each terrain cell is filled with its mean colour as before (this hides cracks
   between cell sizes), then the photo is drawn over it with an affine map: two triangles a cell,
   near 125 m cells split into 2 × 2 or 4 × 4, far cells (beyond 3 cell widths) as one quad. Each
@@ -260,16 +262,25 @@ no HR version.
   flat colour. Slope shading is gentler (0.6 + 0.45 × sun on the slope) since the photo has its
   own light and shade; the land-cover patchwork and the per-cell brightness noise are gone.
 - **Alignment:** checked on the warped images: the runway centres from OpenStreetMap (YYJ 09/27,
-  Songshan 10/28, the RVSS strip) fall on the runways in the photo.
+  Songshan 10/28, the RVSS strip; at YYC the edges of 17L/35R and 17R/35L) fall on the runways in
+  the photo.
+- **Strips:** `site_ortho.py` stitches, warps and cuts the imagery in strips of 4 block columns
+  (32 km), each with its own projection fit. The whole YYC mosaic (15,600 × 13,000 px) would need
+  about 1.6 GB of pixel cache, over this machine's ImageMagick policy limits (1 GiB memory, 2 GiB
+  disk; `convert -list resource`), which failed with "cache resources exhausted". The strip
+  joins don't show (checked at YYC).
+- **Map:** the right canopy bow shows faintly through the map, which is drawn at 90 % opacity;
+  it is easier to see over the darker photo colours (on every page, not an imagery fault).
 - **Speed:** in headless Firefox (software drawing) a frame of the 3D view takes 25–34 ms,
   against 10 ms for the land-cover pages. Not tested in a browser with GPU canvas or on a phone;
   they are not in the iPhone app.
 - **Rebuilding:** download the EOX tiles at zoom 14 (URL in `tools/site_ortho.py`; it prints the
   tile range when tiles are missing: YYJ x 2543–2593, y 5630–5673; TSA x 13705–13742,
-  y 7000–7032; RVSS x 4715–4759, y 5849–5896; 1250–2200 tiles, 14–21 MB a site), then
+  y 7000–7032; RVSS x 4715–4759, y 5849–5896; YYC x 2953–3013, y 5458–5508; 1250–3100 tiles,
+  14–29 MB a site), then
   `python3 tools/site_ortho.py <site> <tiles> <out>` (needs ImageMagick 7; about 2 minutes;
-  writes `<out>/ortho.json`), then `python3 tools/build_hr.py <site> <out>` (site `yyj`, `tsa` or
-  `rvss`), which makes the page from the site's land-cover page by exact-text patches. Rebuild it
+  writes `<out>/ortho.json`), then `python3 tools/build_hr.py <site> <out>` (site `yyj`, `tsa`,
+  `rvss` or `yyc`), which makes the page from the site's land-cover page by exact-text patches. Rebuild it
   after rebuilding that page.
 
 ## Building a site page (TSA, YYJ, YYC)
@@ -344,7 +355,7 @@ the new version the next time it opens the app with a connection.
 - `TSA_sailplane.html`: the simulator over real terrain around Taipei Songshan.
 - `YYJ_sailplane.html`: the simulator over real terrain around Victoria International, BC.
 - `YYC_sailplane.html`: the simulator over real terrain around Calgary International, Alberta, with the foothills and the front ranges.
-- `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`: the same three with 10 m Sentinel-2 satellite imagery draped over the terrain.
+- `YYJ_HR_sailplane.html`, `TSA_HR_sailplane.html`, `RVSS_HR_sailplane.html`, `YYC_HR_sailplane.html`: the same four with 10 m Sentinel-2 satellite imagery draped over the terrain.
 - `iphone/`: the iPhone / iPad web app (touch controls, offline), made by `tools/make_iphone.py`.
 - `tools/`: scripts that prepared the RVSS, TSA and YYJ terrain, land-cover, imagery and overlay data, and build the pages.
 - `happy_landing.jpeg`: original photo of the painted wooden square.

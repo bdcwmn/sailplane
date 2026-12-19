@@ -13,6 +13,7 @@ SITES = {
     'yyj': dict(src='YYJ_sailplane.html', out='YYJ_HR_sailplane.html', code='YYJ'),
     'tsa': dict(src='TSA_sailplane.html', out='TSA_HR_sailplane.html', code='TSA'),
     'rvss': dict(src='RVSS_sailplane.html', out='RVSS_HR_sailplane.html', code='RVSS'),
+    'yyc': dict(src='YYC_sailplane.html', out='YYC_HR_sailplane.html', code='YYC'),
 }
 site = sys.argv[1]; C = SITES[site]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
