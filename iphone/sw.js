@@ -1,6 +1,6 @@
 // Sailplane service worker: keeps the whole app on the device so it runs offline.
 // Made by tools/make_iphone.py; the cache name changes whenever any file changes.
-const CACHE = 'sailplane-f9273b6dda85';
+const CACHE = 'sailplane-7c1bb1afaa44';
 const FILES = ["./", "index.html", "sailplane.html", "rvss.html", "tsa.html", "yyj.html", "yyc.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener('install', e => {

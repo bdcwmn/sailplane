@@ -59,6 +59,9 @@
   #tMenu{left:calc(12px + env(safe-area-inset-left))}
   #tLook{right:calc(12px + env(safe-area-inset-right))}
   #tLook svg{width:18px;height:18px;margin-right:6px}
+  #tBrake{height:44px;min-width:58px;padding:0 14px;border-radius:22px;font:600 16px system-ui,sans-serif;
+    left:calc(12px + env(safe-area-inset-left));bottom:calc(166px + env(safe-area-inset-bottom))}
+  #tBrake.on{background:rgba(47,125,225,.6);border-color:#7fb2ff}
   #menu{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(4,8,14,.62);
     padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
   #menu.open{display:flex}
@@ -94,7 +97,7 @@
       <p><b>Thermals:</b> towns, fields and bare ground heat best, the forested hills less, the sea, lakes and rivers hardly at all. Clouds mark them, then drift off.</p>
       <p><b>Ridge:</b> the Malahat ridge across Saanich Inlet and the Sooke Hills beyond, 10–30 km west, face the wind.</p>
       <p><b>◀ ▶</b> start a turn that way; tap either one again to fly straight. Hold <b>▲ Look</b> to look up at the clouds.
-        <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
+        <b>Brakes</b> opens the airbrakes for landing. <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
       <p class="go">Tap to launch</p>
     </div>
   </div>
@@ -105,6 +108,7 @@
 <button class="tb" id="tLeft" aria-label="Turn left"><svg viewBox="0 0 10 10"><path d="M7.5 1 L1.5 5 L7.5 9 Z"/></svg></button>
 <button class="tb" id="tRight" aria-label="Turn right"><svg viewBox="0 0 10 10"><path d="M2.5 1 L8.5 5 L2.5 9 Z"/></svg></button>
 <button class="tb" id="tMenu" aria-label="Menu">☰</button>
+<button class="tb" id="tBrake" aria-label="Airbrakes: closed, half, full">Brakes</button>
 <button class="tb" id="tLook" aria-label="Hold to look up"><svg viewBox="0 0 10 10"><path d="M1 8 L5 2 L9 8 Z"/></svg>Look</button>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="card">
@@ -130,7 +134,8 @@
     <button class="close" id="helpClose">Close</button>
     <h2 id="helpTitle">Sailplane at Victoria — how to fly</h2>
     <p>You fly an unpowered glider. It is always sinking slowly through the air, so stay up by finding air that rises faster than you sink. The simulation pauses while this screen is open.</p>
-    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
+    <p><b>Landing.</b> Line up with a runway, into the wind if you can, and arrive a little high. Open the airbrakes (<kbd>B</kbd>) to steepen the glide: half doubles the sink, full gives a glide of about 8 to 1; close them if you are falling short. Keep the wings level near the ground: touching down in a turn catches a wing tip. The glider flares by itself in the last few metres, then rolls out; full airbrake works the wheel brake. A touchdown under 1 m/s (200 ft/min) is smooth, over 2.5 m/s hard. Close the airbrakes after use: the lever flashes if they are out high up.</p>
+    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>Brakes</b> steps the airbrakes closed, half, full. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
     <div class="grid">
       <div>
         <h3>Controls</h3>
@@ -146,6 +151,7 @@
           <tr><td><kbd>V</kbd></td><td>Vector overlay on / off: rivers, airfield outline and labels</td></tr>
           <tr><td><kbd>S</kbd></td><td>Vario sound (as XCSoar): beeps in lift, higher and faster the stronger it is; a steady tone at zero and in sink, lower the faster you sink</td></tr>
           <tr><td><kbd>D</kbd></td><td>Vario dead band (as XCSoar, off at first): the sound goes quiet from −0.3 to +0.1 m/s (−0.6 to +0.2 kt), so it does not drone in still air</td></tr>
+          <tr><td><kbd>B</kbd></td><td>Airbrakes: closed, half, full (the blue lever on the pod). Use them on the approach to steepen the glide; full airbrake also works the wheel brake after touchdown</td></tr>
           <tr><td><kbd>P</kbd></td><td>Pause</td></tr>
           <tr><td><kbd>R</kbd></td><td>Restart</td></tr>
           <tr><td><kbd>H</kbd> / <kbd>Esc</kbd></td><td>Open or close this help</td></tr>
@@ -519,6 +525,7 @@ const fmtDist = m => imperial ? `${(m / 1852).toFixed(1)} nm` : `${(m / 1000).to
 let flightTime = 0, maxAlt = 0, landedWhere = 'out';
 
 function resetGlider() {
+  spoiler = 0; g.spoil = 0; g.gs = 0; land = null;
   g.x = START.x; g.z = START.z; g.hdg = START.hdg;
   g.y = hAt(RWY.x, RWY.z) + 610;   // released from aerotow at 2000 ft above the field
   g.bank = 0; g.V = 25; g.vs = 0; g.vario = 0; g.slip = 0; g.lift = 0; g.ridge = 0; g.therm = 0;
@@ -554,8 +561,11 @@ function updateGlider(dt) {
   g.ridge = lp[0]; g.therm = lp[1];
   const lift = lp[0] + lp[1];
   const n = 1 / Math.cos(g.bank);
-  const sink = polarSink(g.V) * Math.pow(n, 1.5);
+  g.spoil += (spoiler - g.spoil) * Math.min(1, dt * 2);   // the airbrakes take about a second to move
+  const sink = polarSink(g.V) * Math.pow(n, 1.5) + SPOIL_SINK * g.spoil;
   g.vs = lift - sink;
+  const agl0 = g.y - hAt(g.x, g.z);   // automatic flare: the sink eases off in the last few metres
+  if (agl0 < FLARE_H && g.vs < 0) g.vs *= 0.35 + 0.65 * Math.max(0, agl0) / FLARE_H;
   g.y += g.vs * dt;
   g.vario += (g.vs - g.vario) * Math.min(1, dt / 0.9);
 
@@ -567,10 +577,10 @@ function updateGlider(dt) {
 
   maxAlt = Math.max(maxAlt, g.y);
   const gh = hAt(g.x, g.z);
-  if (g.y <= gh) {
-    g.y = gh; state = 'landed'; turning = false;
-    landedWhere = onRunway(g.x, g.z, 25) ? 'home' : lcAt(g.x, g.z) === 80 ? 'water' : 'out';
-  }
+  if (g.y <= gh) { g.y = gh; touchdown(); }
+}
+function whereLanded() {   // where it stopped
+  landedWhere = onRunway(g.x, g.z, 25) ? 'home' : lcAt(g.x, g.z) === 80 ? 'water' : 'out';
 }
 function insideCloud(x, z, y) {
   for (const c of clouds) {
@@ -653,6 +663,7 @@ function render() {
   sg.addColorStop(0, rgb(sc.zen)); sg.addColorStop(1, rgb(sc.hor));
   ctx.fillStyle = sg; ctx.fillRect(-BIG, -BIG * 2, BIG * 2, BIG * 2 + hy + 1);
   ctx.fillStyle = rgb(sc.fog); ctx.fillRect(-BIG, hy, BIG * 2, BIG * 2);
+  if (nearFill && ey - hAt(ex, ez) < 60) { ctx.fillStyle = nearFill; ctx.fillRect(-BIG, hy + 3, BIG * 2, BIG * 2); }
 
   // sun
   {
@@ -875,8 +886,18 @@ function render() {
   }
   ctx.restore();
 
+  // low down: the colour of the ground 80 m ahead, to fill the hole near the eye next frame
+  nearFill = null;
+  if (ey - hAt(ex, ez) < 60) {
+    const py = Math.round((cy0 + f * Math.tan(Math.atan2(ey - hAt(ex, ez), 80) - PITCH)) * DPR), px = Math.round(W * 0.42 * DPR);
+    if (py > 0 && py < ctx.canvas.height - 2) {
+      const d = ctx.getImageData(px, py, 2, 2).data;
+      nearFill = `rgb(${(d[0] + d[4] + d[8] + d[12]) >> 2},${(d[1] + d[5] + d[9] + d[13]) >> 2},${(d[2] + d[6] + d[10] + d[14]) >> 2})`;
+    }
+  }
   if (insideCloud(g.x, g.z, g.y)) { ctx.fillStyle = 'rgba(232,236,240,0.92)'; ctx.fillRect(0, 0, W, H); }
 }
+let nearFill = null;
 
 /* ---------------- cockpit & instruments ---------------- */
 function drawDialFace(cx, cy, r, label, unit) {
@@ -1008,6 +1029,81 @@ function drawCompass(cx, by, r) {
   ctx.restore();
 }
 
+/* ---------------- airbrakes, flare, touchdown and ground roll ---------------- */
+const SPOIL_SINK = 2.5;      // m/s of extra sink with full airbrake (half: about 1.2)
+const FLARE_H = 8;           // m above the ground where the automatic flare starts
+const ROLL_MU = { 10: 0.8, 20: 0.3, 30: 0.08, 40: 0.1, 50: 0.4, 60: 0.12, 70: 0.05, 90: 0.3, 95: 0.8, 100: 0.15 };  // land cover: trees stop it fast
+let spoiler = 0;             // airbrake lever: 0 closed, 0.5 half, 1 full
+let land = null;             // the landing: touchdown, roll, result
+function surfaceAt(x, z) {
+  if (typeof onRunway === 'function' && onRunway(x, z, 0)) return 'rwy';
+  return typeof lcAt === 'function' ? lcAt(x, z) : 30;
+}
+function touchdown() {
+  // the pilot straightens up with the rudder as the wheel touches: it rolls along its track
+  const gx = g.V * Math.sin(g.hdg) + windX, gz = g.V * Math.cos(g.hdg) + windZ;
+  g.hdg = (Math.atan2(gx, gz) + Math.PI * 2) % (Math.PI * 2);
+  const sx = Math.sin(g.hdg), sz = Math.cos(g.hdg), surf = surfaceAt(g.x, g.z);
+  land = { vs: Math.max(0, -g.vs), gs: Math.hypot(gx, gz), head: -(windX * sx + windZ * sz), dist: 0,
+           rwy: surf === 'rwy', off: false, loop: Math.abs(g.bank) > 12 * D2R };
+  g.gs = land.gs;
+  turning = false; g.vs = 0;
+  if (land.loop || surf === 80) g.gs = 0;  // a wing tip caught, or in the water: stops at once
+  state = 'roll';
+  if (g.gs < 0.3) stopRoll();
+}
+function updateRoll(dt) {
+  simT += dt;
+  const sx = Math.sin(g.hdg), sz = Math.cos(g.hdg), surf = surfaceAt(g.x, g.z);
+  if (surf === 80) { stopRoll(); return; }
+  const air = Math.max(0, g.gs + land.head);                  // airspeed along the heading
+  const mu = surf === 'rwy' ? 0.04 : (ROLL_MU[surf] ?? 0.1);
+  const brake = g.spoil > 0.9 ? 0.2 : 0;                       // full airbrake works the wheel brake
+  const drag = 9.81 / 39 * (1 + 4 * g.spoil) * (air / 25) ** 2;
+  g.gs = Math.max(0, g.gs - (9.81 * (mu + brake) + drag) * dt);
+  const d = g.gs * dt;
+  g.x += sx * d; g.z += sz * d; land.dist += d;
+  g.y = hAt(g.x, g.z);
+  g.spoil += (spoiler - g.spoil) * Math.min(1, dt * 2);
+  g.V = air; g.bank *= Math.max(0, 1 - dt * 3); g.slip *= Math.max(0, 1 - dt * 3); g.turb = 0.02;
+  g.vario += (0 - g.vario) * Math.min(1, dt / 0.9);
+  if (land.rwy && typeof onRunway === 'function' && !onRunway(g.x, g.z, 5)) land.off = true;
+  if (g.gs < 0.3) stopRoll();
+}
+function stopRoll() { state = 'landed'; turning = false; g.gs = 0; whereLanded(); }
+function landingLines() {
+  if (!land) return [];
+  const r = land.vs < 1 ? 'smooth' : land.vs < 2.5 ? 'firm' : 'hard';
+  const vs = imperial ? `${Math.round(land.vs * 196.85 / 10) * 10} ft/min` : `${land.vs.toFixed(1)} m/s`;
+  const gs = imperial ? `${Math.round(land.gs * KT)} kt` : `${Math.round(land.gs * 3.6)} km/h`;
+  const w = land.head > 1.5 ? 'into wind' : land.head < -1.5 ? 'downwind' : 'across the wind';
+  return [`Touchdown ${vs} (${r}), ${gs} over the ground, ${w}`,
+          land.loop ? 'A wing tip caught the ground in the turn: ground loop'
+            : `Rolled ${fmtAlt(land.dist)}${land.off ? ', off the runway' : ''}`];
+}
+// the airbrake lever, on the pod above the airspeed dial
+function drawBrakes(cx, by, r) {
+  const w = r * 1.5, hgt = r * 0.62, x0 = cx - w / 2, y0 = by - hgt;
+  const hz = ctx.createLinearGradient(0, y0 - r * 0.08, 0, by);
+  hz.addColorStop(0, '#3a3f47'); hz.addColorStop(1, '#141619');
+  ctx.fillStyle = hz; ctx.strokeStyle = '#4a4f58'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x0 - r * 0.1, y0 - r * 0.08, w + r * 0.2, hgt + r * 0.16, r * 0.14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#0d0e10'; ctx.beginPath(); ctx.roundRect(x0, y0, w, hgt, r * 0.08); ctx.fill();
+  const open = g.spoil > 0.05;
+  ctx.fillStyle = open ? '#7fb2ff' : '#9aa0a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 ${Math.round(hgt * 0.24)}px system-ui,sans-serif`;
+  ctx.fillText(spoiler >= 1 ? 'AIRBRAKES FULL' : spoiler > 0 ? 'AIRBRAKES HALF' : 'AIRBRAKES', cx, y0 + hgt * 0.26);
+  const sx0 = x0 + w * 0.14, sx1 = x0 + w * 0.86, sy = y0 + hgt * 0.66;
+  ctx.strokeStyle = '#000'; ctx.lineWidth = hgt * 0.16; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.lineTo(sx1, sy); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#6b717b'; ctx.lineWidth = 1;
+  for (const f of [0, 0.5, 1]) { const x = sx0 + (sx1 - sx0) * f; ctx.beginPath(); ctx.moveTo(x, sy - hgt * 0.2); ctx.lineTo(x, sy - hgt * 0.12); ctx.stroke(); }
+  // out above 300 m: the knob flashes orange (a common mistake is to leave them out)
+  const warn = open && state === 'fly' && g.y - hAt(g.x, g.z) > 300 && (simT % 1) < 0.5;
+  ctx.fillStyle = '#2f7de1'; ctx.strokeStyle = warn ? '#ff9a2a' : '#cfe0ff'; ctx.lineWidth = warn ? 3 : 1.5;
+  ctx.beginPath(); ctx.arc(sx0 + (sx1 - sx0) * g.spoil, sy, hgt * 0.17, 0, 6.283); ctx.fill(); ctx.stroke();
+}
+
 function drawCockpit() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const pt = H * (H < 500 ? 0.66 : 0.72);
@@ -1052,9 +1148,10 @@ function drawCockpit() {
   drawVario(W / 2, cy, r, g.vario);
   drawAlt(W / 2 + sp, cy, r, g.y);
   drawCompass(W / 2 + sp, podT + r * 0.06, r);
+  drawBrakes(W / 2 - sp, podT + r * 0.06, r);
 
   // turn status lamp
-  const txt = turning ? (turnDir < 0 ? '◀ TURNING LEFT' : 'TURNING RIGHT ▶') : `STRAIGHT  (next turn: ${turnDir < 0 ? 'left' : 'right'})`;
+  const txt = state === 'roll' ? `ROLLING  ${imperial ? Math.round(g.gs * KT) + ' kt' : Math.round(g.gs * 3.6) + ' km/h'}` : turning ? (turnDir < 0 ? '◀ TURNING LEFT' : 'TURNING RIGHT ▶') : `STRAIGHT  (next turn: ${turnDir < 0 ? 'left' : 'right'})`;
   ctx.font = '600 14px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(txt).width + 24;
   ctx.fillStyle = 'rgba(10,14,22,0.55)'; ctx.fillRect(W / 2 - tw / 2, 12, tw, 26);
@@ -1221,6 +1318,7 @@ addEventListener('keydown', e => {
   else if (l === 'h') setHelp(true);
   else if (l === 'p') paused = !paused;
   else if (l === 'w') warp = warp >= 8 ? 1 : warp * 2;
+  else if (l === 'b') spoiler = spoiler >= 1 ? 0 : spoiler + 0.5;
   else if (l === 'd') deadBand = !deadBand;
   else if (l === 's') { soundOn = !soundOn; initAudio(); if (ac && ac.state === 'suspended') ac.resume(); }
   else if (l === 'r') { resetWorld(); resetGlider(); state = 'start'; paused = false; splashEl.classList.add('open'); }
@@ -1259,6 +1357,8 @@ press('tRight', () => touchTurn(1));
 const menuEl = document.getElementById('menu');
 function setMenu(on) { menuOpen = on; menuEl.classList.toggle('open', on); if (on) { lookUpHeld = false; refreshMenu(); } }
 press('tMenu', () => setMenu(true));
+// airbrakes: each tap moves the lever a step, closed, half, full, closed
+press('tBrake', () => { spoiler = spoiler >= 1 ? 0 : spoiler + 0.5; });
 if (!hasOverlay) menuEl.querySelector('[data-act=overlay]').remove();
 function refreshMenu() {
   const set = (a, txt, on) => { const b = menuEl.querySelector(`[data-act=${a}]`); if (b) { b.textContent = txt; b.classList.toggle('on', !!on); } };
@@ -1290,13 +1390,17 @@ menuEl.addEventListener('click', e => {
   refreshMenu();
 });
 // an app update may reload the page only when no flight would be lost (see SW_REG)
-window.safeToReload = () => state !== 'fly' && !menuOpen && !showHelp;
+window.safeToReload = () => state !== 'fly' && state !== 'roll' && !menuOpen && !showHelp;
 // light up the button of the turn in progress
 const tL = document.getElementById('tLeft'), tR = document.getElementById('tRight'), tLk = document.getElementById('tLook');
+const tB = document.getElementById('tBrake');
 function touchUI() {
   tL.classList.toggle('on', state === 'fly' && turning && turnDir < 0);
   tR.classList.toggle('on', state === 'fly' && turning && turnDir > 0);
   tLk.classList.toggle('on', lookUpHeld);
+  tB.classList.toggle('on', spoiler > 0);
+  const bt = spoiler >= 1 ? 'Brakes full' : spoiler > 0 ? 'Brakes ½' : 'Brakes';
+  if (tB.textContent !== bt) tB.textContent = bt;
 }
 
 /* ---------------- main loop ---------------- */
@@ -1308,6 +1412,7 @@ function frame(now) {
   look += ((lookUpHeld ? 35 * D2R : 0) - look) * Math.min(1, dt * 4);
   if (!paused && !showHelp && !menuOpen) {
     if (state === 'fly') for (let i = 0; i < warp && state === 'fly'; i++) { updateGlider(dt); updateWorld(dt); }
+    else if (state === 'roll') for (let i = 0; i < warp && state === 'roll'; i++) { updateRoll(dt); updateWorld(dt); }
     else if (state === 'start') { simT += dt; updateWorld(dt); }
   }
   render();
@@ -1317,7 +1422,7 @@ function frame(now) {
   touchUI();
   if (state === 'landed') {
     const m = Math.floor(flightTime / 60), s = Math.floor(flightTime % 60);
-    centerPanel(landedWhere === 'home' ? 'Landed at Victoria' : landedWhere === 'water' ? 'Landed in the water' : 'Landed out', [`Flight time ${m}m ${String(s).padStart(2, '0')}s   Max altitude ${fmtAlt(maxAlt)}`, 'Tap to fly again']);
+    centerPanel(landedWhere === 'home' ? 'Landed at Victoria' : landedWhere === 'water' ? 'Landed in the water' : 'Landed out', [`Flight time ${m}m ${String(s).padStart(2, '0')}s   Max altitude ${fmtAlt(maxAlt)}`, ...landingLines(), 'Tap to fly again']);
   }
   updateAudio();
   requestAnimationFrame(frame);

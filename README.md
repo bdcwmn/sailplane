@@ -54,6 +54,33 @@ Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6
    up. Before this the sim beeped from +0.2 m/s and was silent from −2 to +0.2 m/s. Applied to
    all pages by `python3 tools/xcsoar_vario.py` (by exact text; skips pages that have it), then
    `tools/make_iphone.py`.
+10. **Airbrakes and landing** (`tools/add_landing.py`, all nine desktop pages, then
+   `make_iphone.py`):
+   - **Airbrakes (B):** closed, half, full; they move in about a second (`g.spoil` follows
+     `spoiler`). Extra sink `SPOIL_SINK` × position: 2.5 m/s full, 1.2 half, so the glide at
+     25 m/s goes from about 39:1 to 16:1 (half) and 8:1 (full). A blue lever on the pod above the
+     airspeed dial (`drawBrakes`, mirroring the compass) shows them, and its knob flashes orange
+     if they are out above 300 m. iPhone: a **Brakes** button above ☰, lit blue when open.
+   - **Flare:** in the last `FLARE_H` = 8 m the sink rate eases to 35 % at touchdown, since there
+     is no pitch control. Touchdown with the brakes closed is about 0.2 m/s, half 0.65, full 1.1.
+   - **Touchdown** (`touchdown`) no longer ends the flight. The pilot is taken to straighten up
+     with the rudder: the glider turns onto its track over the ground and rolls on at its ground
+     speed. On the approach, crosswind drift is real (at YYC, 7.8 m/s across 17/35): point a
+     little into the wind to track down the runway. Over 12° of bank at touchdown catches a wing
+     tip: a ground loop, stopped at once. Water stops it at once.
+   - **Ground roll** (state `'roll'`, `updateRoll`): slowed by surface friction (runway 0.04;
+     land cover in `ROLL_MU`: grass 0.08, crops 0.1, bare 0.12, built-up 0.4, trees 0.8), air drag
+     (g/39 × (1 + 4 × airbrake) × (airspeed/25)²) and, with full airbrake, the wheel brake (0.2 g).
+     No steering on the ground; slopes are ignored. Measured at YYC into a 4.5 m/s headwind: full
+     airbrake 62 m, closed 359 m; downwind, half airbrake, 632 m. The turn lamp reads "ROLLING".
+   - **Result:** where it stops decides the title as before ("Landed at …" within 25 m of a
+     runway, water, landout). The panel adds the touchdown sink rate (under 1 m/s smooth, under 2.5
+     firm, else hard), the ground speed, into / across / down the wind, and the roll distance, or
+     "off the runway" if it rolled off one it touched down on. The help has a Landing paragraph.
+   - **Low view:** the renderer drops cells that reach behind the eye (no near-plane clipping),
+     which on the runway left a haze-coloured hole at the bottom of the view. Below 60 m the view
+     under the horizon is first filled with the colour of the ground 80 m ahead, read from the
+     previous frame (`nearFill`); the terrain draws over it.
 
 ## Controls
 
@@ -71,6 +98,7 @@ Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6
 | V | Vector overlay: rivers, airfield, labels (RVSS version only) |
 | S | Vario sound |
 | D | Vario dead band: quiet from −0.3 to +0.1 m/s |
+| B | Airbrakes: closed, half, full (full also brakes the wheel on the ground) |
 | P | Pause |
 | R | Restart |
 | H / Esc | Help |
@@ -318,7 +346,7 @@ the new version the next time it opens the app with a connection.
   and `icon-180/192/512.png` (a white glider on a sky gradient, drawn by the script).
 - **Touch controls:** ◀ and ▶ (84 px, bottom corners, beside the gauge pod) start a turn that way;
   either one during a turn flies straight, and the active one lights up. Hold **▲ Look** to look
-  up. **☰** opens a menu (pause, time warp, map, overlay, thermal markers, units, vario sound,
+  up. **Brakes** (above ☰) steps the airbrakes closed, half, full. **☰** opens a menu (pause, time warp, map, overlay, thermal markers, units, vario sound,
   quiet near zero (the vario dead band), help, restart, all sites); the sim pauses while it is open. Tapping the view still toggles a
   turn, and after a landing it restarts. The keyboard still works (iPad with a keyboard).
 - **Layout:** `viewport-fit=cover`; the HUD, map and buttons stay clear of the notch and home
@@ -427,3 +455,11 @@ the screenshot then waits for the load event.
 
 For testing, use a copy of the page with an inline `window.onerror` handler that writes errors
 onto the page, and with `state = 'fly'` set and the `#splash` overlay closed, so it skips the start screen.
+
+For anything that needs time or input (landings, the iPhone buttons, the self-refresh), drive
+Firefox through Marionette (`firefox --headless --marionette`, a short Python client speaking its
+JSON protocol on port 2828; `WebDriver:ExecuteScript` runs in the page). Add
+`window.dbg = s => eval(s);` to a test copy just before the main loop: it reaches the page's own
+variables (`g`, `state`, `spoiler`, `land`, ...) even where they live inside the async loader.
+The landing tests placed the glider 40 m above a runway, crabbed so it tracks down it, and read
+`land`, `landedWhere` and `landingLines()` after the roll.

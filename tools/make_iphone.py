@@ -50,6 +50,9 @@ CSS = """  /* ---- iPhone / iPad: touch controls, notch, short landscape screens
   #tMenu{left:calc(12px + env(safe-area-inset-left))}
   #tLook{right:calc(12px + env(safe-area-inset-right))}
   #tLook svg{width:18px;height:18px;margin-right:6px}
+  #tBrake{height:44px;min-width:58px;padding:0 14px;border-radius:22px;font:600 16px system-ui,sans-serif;
+    left:calc(12px + env(safe-area-inset-left));bottom:calc(166px + env(safe-area-inset-bottom))}
+  #tBrake.on{background:rgba(47,125,225,.6);border-color:#7fb2ff}
   #menu{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(4,8,14,.62);
     padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
   #menu.open{display:flex}
@@ -80,6 +83,7 @@ BODY = """<div id="safeProbe" style="position:fixed;left:0;top:0;visibility:hidd
 <button class="tb" id="tLeft" aria-label="Turn left">""" + TRI.format('7.5 1 L1.5 5 L7.5 9 Z') + """</button>
 <button class="tb" id="tRight" aria-label="Turn right">""" + TRI.format('2.5 1 L8.5 5 L2.5 9 Z') + """</button>
 <button class="tb" id="tMenu" aria-label="Menu">☰</button>
+<button class="tb" id="tBrake" aria-label="Airbrakes: closed, half, full">Brakes</button>
 <button class="tb" id="tLook" aria-label="Hold to look up">""" + TRI.format('1 8 L5 2 L9 8 Z') + """Look</button>
 <div id="menu" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="card">
@@ -136,6 +140,8 @@ press('tRight', () => touchTurn(1));
 const menuEl = document.getElementById('menu');
 function setMenu(on) { menuOpen = on; menuEl.classList.toggle('open', on); if (on) { lookUpHeld = false; refreshMenu(); } }
 press('tMenu', () => setMenu(true));
+// airbrakes: each tap moves the lever a step, closed, half, full, closed
+press('tBrake', () => { spoiler = spoiler >= 1 ? 0 : spoiler + 0.5; });
 if (!hasOverlay) menuEl.querySelector('[data-act=overlay]').remove();
 function refreshMenu() {
   const set = (a, txt, on) => { const b = menuEl.querySelector(`[data-act=${a}]`); if (b) { b.textContent = txt; b.classList.toggle('on', !!on); } };
@@ -167,13 +173,17 @@ menuEl.addEventListener('click', e => {
   refreshMenu();
 });
 // an app update may reload the page only when no flight would be lost (see SW_REG)
-window.safeToReload = () => state !== 'fly' && !menuOpen && !showHelp;
+window.safeToReload = () => state !== 'fly' && state !== 'roll' && !menuOpen && !showHelp;
 // light up the button of the turn in progress
 const tL = document.getElementById('tLeft'), tR = document.getElementById('tRight'), tLk = document.getElementById('tLook');
+const tB = document.getElementById('tBrake');
 function touchUI() {
   tL.classList.toggle('on', state === 'fly' && turning && turnDir < 0);
   tR.classList.toggle('on', state === 'fly' && turning && turnDir > 0);
   tLk.classList.toggle('on', lookUpHeld);
+  tB.classList.toggle('on', spoiler > 0);
+  const bt = spoiler >= 1 ? 'Brakes full' : spoiler > 0 ? 'Brakes ½' : 'Brakes';
+  if (tB.textContent !== bt) tB.textContent = bt;
 }
 
 """
@@ -217,10 +227,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
 """
 
 SPLASH_KEYS = """      <p><b>◀ ▶</b> start a turn that way; tap either one again to fly straight. Hold <b>▲ Look</b> to look up at the clouds.
-        <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
+        <b>Brakes</b> opens the airbrakes for landing. <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
       <p class="go">Tap to launch</p>"""
 
-HELP_TOUCH = """    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
+HELP_TOUCH = """    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>Brakes</b> steps the airbrakes closed, half, full. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
 """
 
 
