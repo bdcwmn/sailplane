@@ -34,6 +34,26 @@ Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6
 7. **Gauge pod:** the full-width instrument panel is replaced by a small rounded pod just wide
    enough for the three gauges (`drawCockpit`, `podW`/`podT`), so the outside view shows on
    both sides of it, down to the bottom of the screen. The yaw string is taped just above the pod.
+8. **Compass:** a liquid compass sits on top of the pod above the altimeter (`drawCompass`): a
+   window onto a card marked every 5°, numbered every 30° (N, 3, 6, E, …), read at a red lubber
+   line; marks crowd together toward the window's edges as on a drum. The card lags the heading
+   and swings a little after a turn (a damped spring: 14 /s², 4.5 /s), and snaps on a restart.
+   It reads like a heading tape (030 to the right of N), not reversed as a real wet compass
+   reads, and shows true heading (no magnetic variation). It is in all seven desktop pages and
+   the iPhone app, added by `python3 tools/add_compass.py`, which patches each page by exact
+   text and skips pages that already have it: rerun it after rebuilding any page, then rerun
+   `tools/make_iphone.py`.
+9. **XCSoar vario tone:** the vario sound (S) follows the default tone of XCSoar, the
+   open-source gliding computer (its `VarioSynthesiser` and `VarioSettings`; numbers only, no
+   code taken). Climb rate clamped to ±5 m/s; a sine at 500 Hz at zero, rising linearly to
+   1500 Hz at +5 m/s and falling to 200 Hz at −5 m/s. Climbing, it beeps two thirds on, one
+   third off, the period shortening from 600 ms just above zero to 150 ms at +5 m/s; at zero
+   and in sink the tone is steady. XCSoar's dead band (silent from −0.3 to +0.1 m/s) is an
+   option, off at first as in XCSoar: **D** toggles it (`deadBand`), and on the iPhone the menu
+   item "Quiet near zero". Beeps are timed on the audio clock, so time warp doesn't speed them
+   up. Before this the sim beeped from +0.2 m/s and was silent from −2 to +0.2 m/s. Applied to
+   all pages by `python3 tools/xcsoar_vario.py` (by exact text; skips pages that have it), then
+   `tools/make_iphone.py`.
 
 ## Controls
 
@@ -50,6 +70,7 @@ Published as a private Claude artifact: https://claude.ai/artifact/FJii6SDVWfMs6
 | U | Units: feet and knots (default), or metres, km/h and m/s |
 | V | Vector overlay: rivers, airfield, labels (RVSS version only) |
 | S | Vario sound |
+| D | Vario dead band: quiet from −0.3 to +0.1 m/s |
 | P | Pause |
 | R | Restart |
 | H / Esc | Help |
@@ -246,7 +267,7 @@ the new version the next time it opens the app with a connection.
 - **Touch controls:** ◀ and ▶ (84 px, bottom corners, beside the gauge pod) start a turn that way;
   either one during a turn flies straight, and the active one lights up. Hold **▲ Look** to look
   up. **☰** opens a menu (pause, time warp, map, overlay, thermal markers, units, vario sound,
-  help, restart, all sites); the sim pauses while it is open. Tapping the view still toggles a
+  quiet near zero (the vario dead band), help, restart, all sites); the sim pauses while it is open. Tapping the view still toggles a
   turn, and after a landing it restarts. The keyboard still works (iPad with a keyboard).
 - **Layout:** `viewport-fit=cover`; the HUD, map and buttons stay clear of the notch and home
   bar (safe-area insets, read into `SAFE` from a hidden probe). On screens under 500 px tall the

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Sailplane — YYJ</title>
-<meta name="claude:search" content="A browser sailplane (glider) soaring simulator seen from the cockpit, over real terrain around Victoria International Airport (YYJ) on the Saanich Peninsula, the Malahat and the Sooke Hills, Vancouver Island, with drifting cumulus clouds, a moving sun and a steady wind. The player finds ridge lift on windward slopes and thermals that depend on the real land cover, marked by forming clouds, using an airspeed indicator, altimeter, variometer and yaw string. The arrow keys turn left and right.">
+<meta name="claude:search" content="A browser sailplane (glider) soaring simulator seen from the cockpit, over real terrain around Victoria International Airport (YYJ) on the Saanich Peninsula, the Malahat and the Sooke Hills, Vancouver Island, with drifting cumulus clouds, a moving sun and a steady wind. The player finds ridge lift on windward slopes and thermals that depend on the real land cover, marked by forming clouds, using an airspeed indicator, altimeter, variometer, compass and yaw string. The arrow keys turn left and right.">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   canvas{display:block}
@@ -94,7 +94,7 @@
       <p><b>Thermals:</b> towns, fields and bare ground heat best, the forested hills less, the sea, lakes and rivers hardly at all. Clouds mark them, then drift off.</p>
       <p><b>Ridge:</b> the Malahat ridge across Saanich Inlet and the Sooke Hills beyond, 10–30 km west, face the wind.</p>
       <p><b>◀ ▶</b> start a turn that way; tap either one again to fly straight. Hold <b>▲ Look</b> to look up at the clouds.
-        <b>☰</b> has pause, time warp, the map, units, vario sound and help.</p>
+        <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
       <p class="go">Tap to launch</p>
     </div>
   </div>
@@ -115,6 +115,7 @@
     <button data-act="therm"></button>
     <button data-act="units"></button>
     <button data-act="sound"></button>
+    <button data-act="dead"></button>
     <button data-act="help">Help</button>
     <button data-act="restart">Restart</button>
     <a href="index.html">All sites</a>
@@ -129,7 +130,7 @@
     <button class="close" id="helpClose">Close</button>
     <h2 id="helpTitle">Sailplane at Victoria — how to fly</h2>
     <p>You fly an unpowered glider. It is always sinking slowly through the air, so stay up by finding air that rises faster than you sink. The simulation pauses while this screen is open.</p>
-    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, help and restart. Tapping the view also starts or stops a turn.</p>
+    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
     <div class="grid">
       <div>
         <h3>Controls</h3>
@@ -143,7 +144,8 @@
           <tr><td><kbd>M</kbd></td><td>Map on / off</td></tr>
           <tr><td><kbd>U</kbd></td><td>Units: feet and knots, or metres, km/h and m/s</td></tr>
           <tr><td><kbd>V</kbd></td><td>Vector overlay on / off: rivers, airfield outline and labels</td></tr>
-          <tr><td><kbd>S</kbd></td><td>Vario sound: beeps in lift, low tone in strong sink</td></tr>
+          <tr><td><kbd>S</kbd></td><td>Vario sound (as XCSoar): beeps in lift, higher and faster the stronger it is; a steady tone at zero and in sink, lower the faster you sink</td></tr>
+          <tr><td><kbd>D</kbd></td><td>Vario dead band (as XCSoar, off at first): the sound goes quiet from −0.3 to +0.1 m/s (−0.6 to +0.2 kt), so it does not drone in still air</td></tr>
           <tr><td><kbd>P</kbd></td><td>Pause</td></tr>
           <tr><td><kbd>R</kbd></td><td>Restart</td></tr>
           <tr><td><kbd>H</kbd> / <kbd>Esc</kbd></td><td>Open or close this help</td></tr>
@@ -948,6 +950,64 @@ function drawAlt(cx, cy, r, alt) {
   hub(cx, cy, r);
 }
 
+// magnetic compass on top of the pod: a card seen through a window, read at the lubber line
+const compass = { card: null, vel: 0, t: 0 };
+function drawCompass(cx, by, r) {
+  // the card lags the heading and swings a little (damped spring); snaps after a restart
+  const hdg = g.hdg / D2R, dt = simT - compass.t;
+  compass.t = simT;
+  if (compass.card === null || dt < 0 || dt > 2) { compass.card = hdg; compass.vel = 0; }
+  else {
+    const n = Math.ceil(dt / 0.02), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const err = ((hdg - compass.card) % 360 + 540) % 360 - 180;
+      compass.vel += (14 * err - 4.5 * compass.vel) * h;
+      compass.card += compass.vel * h;
+    }
+    compass.card = (compass.card % 360 + 360) % 360;
+  }
+  const w = r * 1.5, hgt = r * 0.62, x0 = cx - w / 2, y0 = by - hgt;
+  // housing
+  const hz = ctx.createLinearGradient(0, y0 - r * 0.08, 0, by);
+  hz.addColorStop(0, '#3a3f47'); hz.addColorStop(1, '#141619');
+  ctx.fillStyle = hz; ctx.strokeStyle = '#4a4f58'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(x0 - r * 0.1, y0 - r * 0.08, w + r * 0.2, hgt + r * 0.16, r * 0.14); ctx.fill(); ctx.stroke();
+  // window onto the card: a cylinder, so marks crowd together toward the edges
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(x0, y0, w, hgt, r * 0.08); ctx.clip();
+  const cg = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+  cg.addColorStop(0, '#0b0c0e'); cg.addColorStop(0.25, '#1d2024'); cg.addColorStop(0.5, '#25292e');
+  cg.addColorStop(0.75, '#1d2024'); cg.addColorStop(1, '#0b0c0e');
+  ctx.fillStyle = cg; ctx.fillRect(x0, y0, w, hgt);
+  const SPAN = 50;  // degrees each side of the lubber line that show
+  const X = d => cx + Math.sin(d / SPAN * Math.PI / 2) * w / 2;
+  const NAMES = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const first = Math.ceil((compass.card - SPAN) / 5) * 5;
+  for (let a = first; a <= compass.card + SPAN; a += 5) {
+    const d = a - compass.card, x = X(d), deg = (a % 360 + 360) % 360;
+    const fade = Math.cos(d / SPAN * Math.PI / 2);
+    ctx.globalAlpha = 0.35 + 0.65 * fade;
+    ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = deg % 10 ? 1 : 1.6;
+    ctx.beginPath(); ctx.moveTo(x, y0 + hgt); ctx.lineTo(x, y0 + hgt - (deg % 10 ? hgt * 0.16 : hgt * 0.28)); ctx.stroke();
+    if (deg % 30 === 0) {
+      const txt = NAMES[deg] || String(deg / 10);
+      ctx.fillStyle = NAMES[deg] ? '#ffd23a' : '#f0f0f0';
+      ctx.font = `700 ${Math.round(hgt * (NAMES[deg] ? 0.46 : 0.38) * (0.6 + 0.4 * fade))}px system-ui,sans-serif`;
+      ctx.fillText(txt, x, y0 + hgt * 0.36);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // lubber line
+  ctx.strokeStyle = '#ff5a3a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx, y0 - 1); ctx.lineTo(cx, y0 + hgt + 1); ctx.stroke();
+  // glass highlight
+  const gl = ctx.createLinearGradient(0, y0, 0, y0 + hgt);
+  gl.addColorStop(0, 'rgba(255,255,255,0.16)'); gl.addColorStop(0.4, 'rgba(255,255,255,0.02)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gl; ctx.fillRect(x0, y0, w, hgt);
+  ctx.restore();
+}
+
 function drawCockpit() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const pt = H * (H < 500 ? 0.66 : 0.72);
@@ -991,6 +1051,7 @@ function drawCockpit() {
   drawASI(W / 2 - sp, cy, r, ias);
   drawVario(W / 2, cy, r, g.vario);
   drawAlt(W / 2 + sp, cy, r, g.y);
+  drawCompass(W / 2 + sp, podT + r * 0.06, r);
 
   // turn status lamp
   const txt = turning ? (turnDir < 0 ? '◀ TURNING LEFT' : 'TURNING RIGHT ▶') : `STRAIGHT  (next turn: ${turnDir < 0 ? 'left' : 'right'})`;
@@ -1091,16 +1152,23 @@ function initAudio() {
     osc.type = 'sine'; gain.gain.value = 0; osc.connect(gain); gain.connect(ac.destination); osc.start();
   } catch (e) { ac = null; }
 }
+// XCSoar's default vario tone: climb rate clamped to +-5 m/s; 500 Hz at zero, up to 1500 Hz at
+// +5 and down to 200 Hz at -5; climbing beeps 2/3 on, 1/3 off, the period shortening from
+// 600 ms near zero to 150 ms at +5; a steady tone at zero and below. Timed on the audio clock.
+let beepPh = 0, audioT = 0, deadBand = false;  // D: XCSoar's dead band, quiet from -0.3 to +0.1 m/s
 function updateAudio() {
   if (!ac) return;
-  let target = 0, freq = 400;
-  const v = g.vario;
+  const now = ac.currentTime, dt = clamp(now - audioT, 0, 0.1);
+  audioT = now;
+  const v = clamp(g.vario, -5, 5), freq = v > 0 ? 500 + v * 200 : 500 + v * 60;
+  let target = 0;
   if (soundOn && state === 'fly' && !paused) {
-    if (v > 0.2) { freq = 520 + v * 130; target = ((simT * (1.6 + v * 0.8)) % 1) < 0.55 ? 0.07 : 0; }
-    else if (v < -2) { freq = 320 + v * 15; target = 0.035; }
+    if (deadBand && v >= -0.3 && v <= 0.1) beepPh = 0;
+    else if (v > 0) { beepPh = (beepPh + dt / (0.15 + (5 - v) * 0.09)) % 1; target = beepPh < 2 / 3 ? 0.06 : 0; }
+    else { beepPh = 0; target = 0.06; }
   }
-  osc.frequency.setTargetAtTime(freq, ac.currentTime, 0.03);
-  gain.gain.setTargetAtTime(target, ac.currentTime, 0.012);
+  osc.frequency.setTargetAtTime(freq, now, 0.008);
+  gain.gain.setTargetAtTime(target, now, 0.005);
 }
 
 /* ---------------- input ---------------- */
@@ -1153,6 +1221,7 @@ addEventListener('keydown', e => {
   else if (l === 'h') setHelp(true);
   else if (l === 'p') paused = !paused;
   else if (l === 'w') warp = warp >= 8 ? 1 : warp * 2;
+  else if (l === 'd') deadBand = !deadBand;
   else if (l === 's') { soundOn = !soundOn; initAudio(); if (ac && ac.state === 'suspended') ac.resume(); }
   else if (l === 'r') { resetWorld(); resetGlider(); state = 'start'; paused = false; splashEl.classList.add('open'); }
 });
@@ -1200,6 +1269,7 @@ function refreshMenu() {
   set('therm', `Thermals ${showThermals ? 'shown' : 'hidden'}`, showThermals);
   set('units', imperial ? 'Units: ft, kt' : 'Units: m, km/h', false);
   set('sound', `Vario sound ${soundOn ? 'on' : 'off'}`, soundOn);
+  set('dead', `Quiet near zero ${deadBand ? 'on' : 'off'}`, deadBand);
 }
 menuEl.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -1212,6 +1282,7 @@ menuEl.addEventListener('click', e => {
     case 'therm': showThermals = !showThermals; break;
     case 'units': imperial = !imperial; break;
     case 'sound': soundOn = !soundOn; initAudio(); if (ac && ac.state === 'suspended') ac.resume(); break;
+    case 'dead': deadBand = !deadBand; break;
     case 'help': setMenu(false); setHelp(true); return;
     case 'restart': setMenu(false); restart(); return;
     case 'close': setMenu(false); return;

@@ -89,6 +89,7 @@ BODY = """<div id="safeProbe" style="position:fixed;left:0;top:0;visibility:hidd
     <button data-act="therm"></button>
     <button data-act="units"></button>
     <button data-act="sound"></button>
+    <button data-act="dead"></button>
     <button data-act="help">Help</button>
     <button data-act="restart">Restart</button>
     <a href="index.html">All sites</a>
@@ -144,6 +145,7 @@ function refreshMenu() {
   set('therm', `Thermals ${showThermals ? 'shown' : 'hidden'}`, showThermals);
   set('units', imperial ? 'Units: ft, kt' : 'Units: m, km/h', false);
   set('sound', `Vario sound ${soundOn ? 'on' : 'off'}`, soundOn);
+  set('dead', `Quiet near zero ${deadBand ? 'on' : 'off'}`, deadBand);
 }
 menuEl.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -156,6 +158,7 @@ menuEl.addEventListener('click', e => {
     case 'therm': showThermals = !showThermals; break;
     case 'units': imperial = !imperial; break;
     case 'sound': soundOn = !soundOn; initAudio(); if (ac && ac.state === 'suspended') ac.resume(); break;
+    case 'dead': deadBand = !deadBand; break;
     case 'help': setMenu(false); setHelp(true); return;
     case 'restart': setMenu(false); restart(); return;
     case 'close': setMenu(false); return;
@@ -180,10 +183,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localh
 """
 
 SPLASH_KEYS = """      <p><b>◀ ▶</b> start a turn that way; tap either one again to fly straight. Hold <b>▲ Look</b> to look up at the clouds.
-        <b>☰</b> has pause, time warp, the map, units, vario sound and help.</p>
+        <b>☰</b> has pause, time warp, the map, units, vario sound (and quiet near zero) and help.</p>
       <p class="go">Tap to launch</p>"""
 
-HELP_TOUCH = """    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, help and restart. Tapping the view also starts or stops a turn.</p>
+HELP_TOUCH = """    <p><b>On a phone or tablet.</b> Hold it sideways. Tap <b>◀</b> or <b>▶</b> to start a turn that way, and tap either one again to fly straight. Hold <b>▲ Look</b> to look up. <b>☰</b> opens the menu: pause, time warp, map, overlay, thermal markers, units, vario sound, quiet near zero (the vario dead band), help and restart. Tapping the view also starts or stops a turn.</p>
 """
 
 
