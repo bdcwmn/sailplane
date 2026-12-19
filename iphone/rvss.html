@@ -1283,6 +1283,8 @@ menuEl.addEventListener('click', e => {
   }
   refreshMenu();
 });
+// an app update may reload the page only when no flight would be lost (see SW_REG)
+window.safeToReload = () => state !== 'fly' && !menuOpen && !showHelp;
 // light up the button of the turn in progress
 const tL = document.getElementById('tLeft'), tR = document.getElementById('tRight'), tLk = document.getElementById('tLook');
 function touchUI() {
@@ -1317,9 +1319,40 @@ function frame(now) {
 requestAnimationFrame(frame);
 </script>
 <script>
-// offline: the service worker keeps every page of the app on the phone after the first visit
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)))
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+// offline: the service worker keeps every page of the app on the phone after the first visit.
+// Updates: the phone looks for a new version at every launch and whenever the app comes back to
+// the front. A new worker takes over only once it has saved every file (sw.js: skipWaiting,
+// clients.claim); the page then reloads itself, but only when no flight would be lost: on the
+// site list, a start screen or after landing (window.safeToReload), never mid-flight.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+  const sw = navigator.serviceWorker, hadWorker = !!sw.controller;
+  let fresh = false;
+  const reloadIfSafe = () => {
+    if (!fresh || (window.safeToReload && !window.safeToReload())) return;
+    fresh = false;
+    try { sessionStorage.setItem('swUpdated', '1'); } catch (e) {}
+    location.reload();
+  };
+  sw.register('sw.js').then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (hadWorker) { fresh = true; reloadIfSafe(); } });  // not on the first install
+  setInterval(reloadIfSafe, 1000);  // mid-flight: waits for the start screen or a landing
+  try {
+    if (sessionStorage.getItem('swUpdated')) {
+      sessionStorage.removeItem('swUpdated');
+      const t = document.createElement('div');
+      t.textContent = 'Updated to the latest version';
+      t.style.cssText = 'position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;'
+        + 'padding:8px 16px;border-radius:18px;background:rgba(10,14,22,.85);color:#ffcf4a;font:600 14px system-ui,sans-serif;'
+        + 'pointer-events:none;transition:opacity .6s';
+      document.body.appendChild(t);
+      setTimeout(() => { t.style.opacity = '0'; }, 3000);
+      setTimeout(() => t.remove(), 3800);
+    }
+  } catch (e) {}
+}
 </script>
 </body>
 </html>

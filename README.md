@@ -277,6 +277,19 @@ the new version the next time it opens the app with a connection.
   name holds a hash of the files, so a rebuild makes phones fetch the new version (on the next
   launch with a connection) and drops the old cache. The pages register it only over HTTPS or on
   localhost. Needs iOS 16.4 or later (`DecompressionStream`).
+- **Self-refresh:** each page (`SW_REG` in `make_iphone.py`) asks for a new `sw.js` at launch
+  and whenever the app comes back to the front, which matters because iOS keeps home-screen
+  apps suspended rather than relaunching them. The new worker takes over only once it has saved
+  every file; the page then reloads itself, showing "Updated to the latest version" for 3 s,
+  but only when no flight would be lost: on the site list, a start screen or after landing,
+  never mid-flight, with the menu or help open (`window.safeToReload`). A version found during
+  a flight waits for the landing or restart. Not on the first install. Phones that have the
+  app from before this (2026-12-19) need one manual relaunch to get it: open the app online,
+  wait a few seconds, swipe it away and open it again.
+- **Testing updates:** headless Firefox's `--screenshot` mode can't show this, since it stops
+  the page from navigating. Drive Firefox through Marionette instead (`firefox --headless
+  --marionette`, a few lines of Python speaking its JSON protocol on port 2828): install, change
+  the cache name in `sw.js` and the page's title on the server, relaunch, and poll the title.
 - **Installing:** serve `iphone/` over HTTPS (for example GitHub Pages), open it in Safari, tap
   Share → Add to Home Screen, and open it once from the home screen while online.
 - **Tested** with headless Firefox at 844 × 390 (iPhone 14 landscape): flight view, menu, start
