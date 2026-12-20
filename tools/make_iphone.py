@@ -3,9 +3,13 @@ service worker so they run offline once the app has been opened online.
 
     python3 tools/make_iphone.py
 
-Reads sailplane.html, RVSS_sailplane.html, TSA_sailplane.html, YYJ_sailplane.html and YYC_sailplane.html and writes
+Reads sailplane.html, RVSS_sailplane.html, TSA_sailplane.html, YYJ_sailplane.html, YYC_sailplane.html
+and the four *_HR_sailplane.html pages, and writes
   iphone/index.html            launcher: pick a site; shows when it is saved for offline use
   iphone/sailplane.html, rvss.html, tsa.html, yyj.html, yyc.html
+  iphone/rvss_hr.html, tsa_hr.html, yyj_hr.html, yyc_hr.html   (satellite imagery, 4-8 MB each)
+The ordinary pages are saved when the app is installed. The HR pages are too big to download
+with every update, so each is saved the first time it is opened, and kept until it changes.
   iphone/manifest.webmanifest, iphone/sw.js, iphone/icon-180.png, icon-192.png, icon-512.png
 Serve iphone/ over HTTPS (GitHub Pages, say): service workers need HTTPS (or localhost).
 Patches by exact text; each replacement must match exactly once. Rerun after changing a page.
@@ -24,6 +28,13 @@ PAGES = [  # source, output, launcher title, launcher blurb
     ('YYJ_sailplane.html', 'yyj.html', 'YYJ · Victoria, BC', 'The Saanich Peninsula, Saanich Inlet and the Malahat ridge.'),
     ('YYC_sailplane.html', 'yyc.html', 'YYC · Calgary, AB', 'The prairie, the foothills and the front ranges of the Rockies.'),
 ]
+HR_PAGES = [  # the same sites with 10 m Sentinel-2 imagery: saved on first open, not on install
+    ('RVSS_HR_sailplane.html', 'rvss_hr.html', 'RVSS HR', '6.8 MB'),
+    ('TSA_HR_sailplane.html', 'tsa_hr.html', 'TSA HR', '7.6 MB'),
+    ('YYJ_HR_sailplane.html', 'yyj_hr.html', 'YYJ HR', '4.4 MB'),
+    ('YYC_HR_sailplane.html', 'yyc_hr.html', 'YYC HR', '8.2 MB'),
+]
+HR_CACHE = 'hr-imagery'   # not 'sailplane-…': an app update must not delete these
 
 HEAD = """<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -310,6 +321,10 @@ json.dump({'name': 'Sailplane', 'short_name': 'Sailplane', 'start_url': './', 's
           open(os.path.join(out, 'manifest.webmanifest'), 'w'), indent=1)
 
 cards = '\n'.join(f'    <a class="site" href="{d}"><b>{t}</b><span>{b}</span></a>' for _, d, t, b in PAGES)
+site_of = {d: (t, b) for _, d, t, b in PAGES}
+hr_cards = '\n'.join(f'    <a class="site" href="{d}"><b>{site_of[d.replace("_hr", "")][0]} · HR</b>'
+                     f'<span>{site_of[d.replace("_hr", "")][1]}</span><small data-hr="{d}">{mb}, downloads when opened</small></a>'
+                     for _, d, _, mb in HR_PAGES)
 open(os.path.join(out, 'index.html'), 'w').write(f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -330,6 +345,9 @@ open(os.path.join(out, 'index.html'), 'w').write(f"""<!DOCTYPE html>
   #off{{margin:14px 0 0;font-size:14px;color:#9aa6b4}}
   #off.ok{{color:#7dff8a}}
   .how{{margin-top:10px;font-size:14px;color:#9aa6b4}}
+  h2{{margin:22px 0 2px;font-size:19px;color:#fff}}
+  .site small{{display:block;margin-top:2px;font-size:13px;color:#9aa6b4}}
+  .site small.ok{{color:#7dff8a}}
 </style>
 </head>
 <body>
@@ -340,6 +358,13 @@ open(os.path.join(out, 'index.html'), 'w').write(f"""<!DOCTYPE html>
 {cards}
   </div>
   <p id="off">Checking offline storage…</p>
+  <h2>High resolution</h2>
+  <p class="sub">The same sites draped in 10 m satellite imagery. Each is a large download, saved
+    on the phone the first time you open it; after that it works without Wi-Fi too. The imagery
+    needs about 300 MB of memory: best on a recent iPhone or iPad.</p>
+  <div class="list">
+{hr_cards}
+  </div>
   <p class="how">To keep it on the iPhone: in Safari, tap Share, then <b>Add to Home Screen</b>. Open it once from the home screen while online; after that it flies without Wi-Fi.</p>
 </main>
 {SW_REG}<script>
@@ -357,22 +382,35 @@ async function check() {{
   if (++tries < 120) setTimeout(check, 1000);
 }}
 check();
+// which HR pages are saved (any version: an older one still flies offline)
+async function checkHR() {{
+  if (!window.caches) return;
+  const c = await caches.open('{HR_CACHE}'), keys = (await c.keys()).map(r => new URL(r.url).pathname.split('/').pop());
+  for (const el of document.querySelectorAll('[data-hr]'))
+    if (keys.includes(el.dataset.hr)) {{ el.textContent = '✓ Saved on this device'; el.className = 'ok'; }}
+}}
+checkHR();
 </script>
 </body>
 </html>
 """)
 
-for src, dst, _, _ in PAGES:
+for src, dst, _, _ in PAGES + HR_PAGES:
     make_page(src, dst)
+HR = {d: hashlib.sha256(open(os.path.join(out, d), 'rb').read()).hexdigest()[:12] for _, d, _, _ in HR_PAGES}
 
 # service worker: the cache name carries a hash of the app's files, so a rebuild replaces the old cache
 FILES = ['./', 'index.html'] + [d for _, d, _, _ in PAGES] + ['manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png']
 h = hashlib.sha256()
 for f in FILES[1:]: h.update(open(os.path.join(out, f), 'rb').read())
+h.update(json.dumps(HR).encode())   # a changed HR page also makes a new worker, which fetches it anew
 open(os.path.join(out, 'sw.js'), 'w').write(f"""// Sailplane service worker: keeps the whole app on the device so it runs offline.
 // Made by tools/make_iphone.py; the cache name changes whenever any file changes.
 const CACHE = 'sailplane-{h.hexdigest()[:12]}';
 const FILES = {json.dumps(FILES)};
+// HR pages: saved in their own cache the first time each is opened, under name?v=<hash of the page>
+const HR_CACHE = '{HR_CACHE}';
+const HR = {json.dumps(HR)};
 
 self.addEventListener('install', e => {{
   e.waitUntil(caches.open(CACHE)
@@ -386,10 +424,34 @@ self.addEventListener('activate', e => {{
     .then(() => self.clients.claim()));
 }});
 
+// an HR page: the saved copy of this version, else download and save it (dropping older
+// versions), else, offline, any older version that is still saved
+async function hrPage(name) {{
+  const c = await caches.open(HR_CACHE), key = new URL(name + '?v=' + HR[name], self.registration.scope).href;
+  const hit = await c.match(key);
+  if (hit) return hit;
+  const old = (await c.keys()).filter(r => new URL(r.url).pathname.endsWith('/' + name));
+  try {{
+    const r = await fetch(new Request(name, {{ cache: 'reload' }}));
+    if (r.ok) {{ await c.put(key, r.clone()); for (const o of old) await c.delete(o); }}
+    return r;
+  }} catch (err) {{
+    if (old.length) return c.match(old[0]);
+    return new Response(`<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Not saved yet</title><body style="margin:0;padding:24px;background:#0b0f15;color:#dde6ef;font:17px/1.5 system-ui,sans-serif">
+<h1 style="font-size:22px;color:#fff">Not saved on this device yet</h1>
+<p>The high-resolution sites download the first time they are opened. Open this one once with
+a connection; after that it flies without Wi-Fi.</p><p><a href="index.html" style="color:#7fb2ff">All sites</a></p>`,
+      {{ status: 503, headers: {{ 'Content-Type': 'text/html; charset=utf-8' }} }});
+  }}
+}}
+
 // cache first: the saved copy answers at once, with or without a network
 self.addEventListener('fetch', e => {{
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, {{ ignoreSearch: true }}).then(r => r || fetch(e.request)));
+  const name = new URL(e.request.url).pathname.split('/').pop();
+  if (HR[name]) {{ e.respondWith(hrPage(name)); return; }}
+  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, {{ ignoreSearch: true }})).then(r => r || fetch(e.request)));
 }});
 """)
 print('ok', sorted(os.listdir(out)), 'cache', h.hexdigest()[:12])

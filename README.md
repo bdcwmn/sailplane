@@ -300,8 +300,8 @@ no HR version.
 - **Map:** the right canopy bow shows faintly through the map, which is drawn at 90 % opacity;
   it is easier to see over the darker photo colours (on every page, not an imagery fault).
 - **Speed:** in headless Firefox (software drawing) a frame of the 3D view takes 25–34 ms,
-  against 10 ms for the land-cover pages. Not tested in a browser with GPU canvas or on a phone;
-  they are not in the iPhone app.
+  against 10 ms for the land-cover pages. Not tested in a browser with GPU canvas or on a phone.
+  The iPhone app has them too (`rvss_hr.html` and so on), saved when first opened: see below.
 - **Rebuilding:** download the EOX tiles at zoom 14 (URL in `tools/site_ortho.py`; it prints the
   tile range when tiles are missing: YYJ x 2543–2593, y 5630–5673; TSA x 13705–13742,
   y 7000–7032; RVSS x 4715–4759, y 5849–5896; YYC x 2953–3013, y 5458–5508; 1250–3100 tiles,
@@ -334,7 +334,8 @@ runways.
 ## iPhone / iPad version: `iphone/`
 
 A web app for the phone in landscape, made by `python3 tools/make_iphone.py` from the five
-land-cover desktop pages (rerun it after changing any of them). It works offline once opened online.
+land-cover desktop pages and the four HR pages (rerun it after changing any of them). It works
+offline once opened online.
 
 Live at **https://bdcwmn.github.io/sailplane/iphone/** (GitHub Pages from `main`, repository
 https://github.com/bdcwmn/sailplane, public). To update the phones: rebuild with
@@ -344,6 +345,16 @@ the new version the next time it opens the app with a connection.
 - **Files:** `index.html` (launcher: pick a site; shows "Saved on this device" once everything is
   cached), `sailplane.html`, `rvss.html`, `tsa.html`, `yyj.html`, `yyc.html`, `manifest.webmanifest`, `sw.js`,
   and `icon-180/192/512.png` (a white glider on a sky gradient, drawn by the script).
+  HR: `rvss_hr.html`, `tsa_hr.html`, `yyj_hr.html`, `yyc_hr.html`, listed under "High
+  resolution" in the launcher.
+- **HR pages:** 4.4–8.2 MB each (27 MB together), so they are not saved on install, which would
+  download them again with every update. `sw.js` saves each in its own cache, `hr-imagery`
+  (not named `sailplane-…`, so an update's clean-up leaves it), the first time it is opened, under
+  `name?v=<hash of the page>`. A rebuild that changes an HR page changes its hash in `sw.js`; the
+  next open then downloads the new version and deletes the old. Offline, the saved version opens
+  (an older one if that is all there is); one never opened shows "Not saved on this device yet".
+  The launcher marks each one saved. The imagery needs about 300 MB of memory (YYC 400 MB):
+  not yet tried on a real phone, where an older iPhone may reload the page under that load.
 - **Touch controls:** ◀ and ▶ (84 px, bottom corners, beside the gauge pod) start a turn that way;
   either one during a turn flies straight, and the active one lights up. Hold **▲ Look** to look
   up. **Brakes** (above ☰) steps the airbrakes closed, half, full. **☰** opens a menu (pause, time warp, map, overlay, thermal markers, units, vario sound,
@@ -374,7 +385,10 @@ the new version the next time it opens the app with a connection.
   Share → Add to Home Screen, and open it once from the home screen while online.
 - **Tested** with headless Firefox at 844 × 390 (iPhone 14 landscape): flight view, menu, start
   screen and launcher; the service worker cached all files, and with the web server stopped
-  the pages still loaded from the cache. Confirmed working on an iPhone on 2026-12-12.
+  the pages still loaded from the cache. Confirmed working on an iPhone on 2026-12-12. HR pages
+  (Marionette, 2026-12-19): not saved on install; saved on first open and marked in the launcher;
+  opened offline from the cache; a never-opened one shows the "Not saved" page; a changed hash
+  replaced the saved copy with the new version.
 
 ## Files
 

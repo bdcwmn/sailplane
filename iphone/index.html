@@ -25,6 +25,9 @@
   #off{margin:14px 0 0;font-size:14px;color:#9aa6b4}
   #off.ok{color:#7dff8a}
   .how{margin-top:10px;font-size:14px;color:#9aa6b4}
+  h2{margin:22px 0 2px;font-size:19px;color:#fff}
+  .site small{display:block;margin-top:2px;font-size:13px;color:#9aa6b4}
+  .site small.ok{color:#7dff8a}
 </style>
 </head>
 <body>
@@ -39,6 +42,16 @@
     <a class="site" href="yyc.html"><b>YYC · Calgary, AB</b><span>The prairie, the foothills and the front ranges of the Rockies.</span></a>
   </div>
   <p id="off">Checking offline storage…</p>
+  <h2>High resolution</h2>
+  <p class="sub">The same sites draped in 10 m satellite imagery. Each is a large download, saved
+    on the phone the first time you open it; after that it works without Wi-Fi too. The imagery
+    needs about 300 MB of memory: best on a recent iPhone or iPad.</p>
+  <div class="list">
+    <a class="site" href="rvss_hr.html"><b>RVSS · Kars, Ontario · HR</b><span>Rideau Valley Soaring School, the Rideau River and the Eardley Escarpment.</span><small data-hr="rvss_hr.html">6.8 MB, downloads when opened</small></a>
+    <a class="site" href="tsa_hr.html"><b>TSA · Taipei Songshan · HR</b><span>The Taipei basin, its rivers, and Yangmingshan to the north.</span><small data-hr="tsa_hr.html">7.6 MB, downloads when opened</small></a>
+    <a class="site" href="yyj_hr.html"><b>YYJ · Victoria, BC · HR</b><span>The Saanich Peninsula, Saanich Inlet and the Malahat ridge.</span><small data-hr="yyj_hr.html">4.4 MB, downloads when opened</small></a>
+    <a class="site" href="yyc_hr.html"><b>YYC · Calgary, AB · HR</b><span>The prairie, the foothills and the front ranges of the Rockies.</span><small data-hr="yyc_hr.html">8.2 MB, downloads when opened</small></a>
+  </div>
   <p class="how">To keep it on the iPhone: in Safari, tap Share, then <b>Add to Home Screen</b>. Open it once from the home screen while online; after that it flies without Wi-Fi.</p>
 </main>
 <script>
@@ -92,6 +105,14 @@ async function check() {
   if (++tries < 120) setTimeout(check, 1000);
 }
 check();
+// which HR pages are saved (any version: an older one still flies offline)
+async function checkHR() {
+  if (!window.caches) return;
+  const c = await caches.open('hr-imagery'), keys = (await c.keys()).map(r => new URL(r.url).pathname.split('/').pop());
+  for (const el of document.querySelectorAll('[data-hr]'))
+    if (keys.includes(el.dataset.hr)) { el.textContent = '✓ Saved on this device'; el.className = 'ok'; }
+}
+checkHR();
 </script>
 </body>
 </html>
